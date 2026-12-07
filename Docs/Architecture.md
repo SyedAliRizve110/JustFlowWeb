@@ -1,49 +1,45 @@
 # JustFlow × EmpoAPI — System & Frontend Architecture
 
-**Document Version:** `1.0.0`  
-**Product Name:** **JustFlow** (HRMS & People Workspace)  
-**Architecture Scope:** Full-Stack Data Flow + `JustFlow` Frontend (`React 18 + Vite JS`) + `EmpoAPI` Backend Integration  
-**References:** [api-reference.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Docs/api-reference.md) · [architecture.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/architecture.md) · [Implentation.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/Implentation.md)  
-**Companion Docs (Upcoming):** `EdgeCases.md` · `ImplementationPlan.md`
+**Document Version:** `2.0.0`  
+**Product Name:** **JustFlow** (Keka-Inspired HRMS & People Workspace)  
+**Architecture Scope:** Full-Stack 2-Microservice Data Flow (`JustFlow` React 18 + Vite JS ↔ `EmpoAPI` .NET 10)  
+**Companion Docs:** [api-reference.md](./api-reference.md) · [EdgeCases.md](./EdgeCases.md) · [ImplementationPlan.md](./ImplementationPlan.md) · [EmpoAPI architecture.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/architecture.md) · [EmpoAPI Implentation.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/Implentation.md)
 
 ---
 
 ## 1. Executive Summary & Design Philosophy
 
-**JustFlow** is a mobile-responsive, Keka-inspired HRMS web platform built in **React + Vite (JavaScript)** that consumes the dual-service **.NET 10 CQRS backend (`EmpoAPI`)**. The frontend prioritizes immediate daily utility on the **Home** screen — surfacing **Clock In / Clock Out**, **Today's Attendance**, and the **Company Media Feed** in one glance on both desktop and mobile viewports — while scaling cleanly into full HR, Team Management, Leave, Org Structure, and RBAC administration.
+**JustFlow** is a mobile-responsive, Keka-inspired HRMS web platform built in **React 18 + Vite (Plain JS)** consuming two **.NET 10 CQRS microservices (`EmpoAPI`)**. The frontend delivers immediate daily utility on **Home (`/`)** — surfacing **Clock In / Clock Out**, **Today's Attendance**, **Company Media Feed**, and **Who's Out / Celebrations** — while scaling seamlessly into Attendance Timesheets, Self-Service Leaves, Profile Vaults, Manager Team Boards, Org Structure, and RBAC Administration.
 
 ### Core Architectural Tenets
-1. **Feature-Sliced, Thin-Page Modularity:** UI pages (`pages/*`) are thin route entrypoints that compose domain modules (`features/*`). Business rules, API calls, and complex state transitions never live inside JSX files.
-2. **Minimal, Well-Distributed Code (Senior-Engineer Standard):** Shared primitives (`DataTable`, `FormDrawer`, `StatusBadge`, `ConfirmModal`, `DateRangePicker`) are authored once under `shared/ui/` and driven by configuration rather than copy-pasted per module. Keep components focused (`<= 150` lines per file), extract repeated logic after the second occurrence, and fail loudly on invalid states.
-3. **Permission Parity (UI Mirrors API):** Every navigation item, tab, action button, and route guard derives visibility cleanly from the exact permission strings defined in [Permissions.cs](file:///c:/Users/aliri/source/repos/EmpoAPI/Empo.EmloyeeService.Api/Authorization/Permissions.cs) and [MediaPermissions.cs](file:///c:/Users/aliri/source/repos/EmpoAPI/Empo.MediaService.Api/Authorization/MediaPermissions.cs), preventing `403` surprises before requests leave the browser.
-4. **Mobile-First Responsive Parity:** Every workflow — especially Home **Clock In/Out**, **Today's Attendance**, **Media Feed**, and **Apply Leave** — adapts fluidly between desktop multi-column layouts (`>= 1024px`) and touch-friendly stacked mobile layouts (`< 768px`) with bottom/drawer navigation and table-to-card fallbacks.
-5. **Dual-Service Clean Boundary (Future Gateway-Ready):** All HTTP calls route through isolated service clients (`employeeHttp` and `mediaHttp`) wrapped behind domain `*.api.js` modules and TanStack Query hooks. When YARP `Empo.ApiGateway` lands post-Phase 2, switching to single-origin routing requires updating only `.env` base URLs.
+1. **Direct 2-Service Topology (No API Gateway):** Frontend requests connect cleanly through two isolated Axios clients (`employeeHttp` -> `:7208` and `mediaHttp` -> `:7286`), keeping deployment strictly at two backend services.
+2. **Feature-Sliced, Thin-Page Modularity:** Route pages (`pages/*`) compose domain modules (`features/*`) and shared primitives (`shared/ui/*`). HTTP calls, permission logic, and complex calculations never live inside JSX files.
+3. **Minimal, Well-Distributed Code (`<= 150` lines/component):** Reusable Aqua primitives (`DataTable`, `FormDrawer`, `StatusBadge`, `ConfirmDialog`) eliminate duplicated UI boilerplate across Org, Leaves, RBAC, and Directory modules.
+4. **Full Permission & Ownership Parity (UI Mirrors API):** Navigation, routes, tabs, and action buttons mirror **both** RBAC permission claims ([MediaPermissions.cs](file:///c:/Users/aliri/source/repos/EmpoAPI/Empo.BuildingBlocks.Infrastructure/Configuration/Auth/MediaPermissions.cs), [EmployeePermissions.cs](file:///c:/Users/aliri/source/repos/EmpoAPI/Empo.BuildingBlocks.Infrastructure/Configuration/Auth/EmployeePermissions.cs), [Permissions.cs](file:///c:/Users/aliri/source/repos/EmpoAPI/Empo.EmloyeeService.Api/Authorization/Permissions.cs)) **and** server `OwnershipGuard` rules (`EnsureSelf`, `EnsureSelfOrPermission` with `*.ManageAny`, and `EnsureCanApproveOrReject` blocking self-approval).
+5. **Single-Flight Token Refresh & Concurrent API Sync Resilience:** A single Promise mutex in `createHttpClient.js` handles concurrent `401` responses via `POST /api/auth/refresh-token` right from Phase 1. All API contracts isolate behind `*.api.js` + `queryKeys.js` so Track 2A and Track 2B backend updates integrate smoothly at Sync Checkpoints without refactoring JSX components.
+6. **Mobile-First Responsive Parity (`< 768px`):** Desktop sidebars and multi-column grids adapt smoothly into bottom tab navigation, `100dvh` drawers, and stacked card lists without horizontal overflow.
 
 ---
 
-## 2. System Topology & Backend Architecture Alignment
+## 2. System Topology & Full-Stack Data Flow
 
-### 2.1. End-to-End Full-Stack Architecture
+### 2.1. End-to-End 2-Service Architecture
 
 ```mermaid
 flowchart TB
-    subgraph Client["JustFlow Client (React + Vite JS - Desktop & Mobile Browser)"]
-        Router["React Router v6 + Permission Route Guards"]
+    subgraph Client["JustFlow Client (React 18 + Vite JS - Desktop & Mobile)"]
+        Router["React Router v7 + RequireAuth & RequirePermission"]
         RQ["TanStack Query Cache & Optimistic State"]
-        AuthCtx["Auth Store (JWT, Permissions, Profile)"]
-        UI["Feature Modules (Home, Attendance, Leaves, Org, People, Media)"]
-        EmpClient["employeeHttp (Axios + JWT Interceptor)"]
-        MedClient["mediaHttp (Axios + JWT Interceptor)"]
-    end
-
-    subgraph GatewayNote["Post-Phase 2 Optional Layer"]
-        GW["Empo.ApiGateway (YARP Reverse Proxy)"]
+        AuthCtx["AuthContext (Access/Refresh Tokens, Permissions, FullName, Email)"]
+        UI["Feature Modules (Home, Attendance, Media Feed, Leaves, My Team, Profile, Directory, Org, RBAC)"]
+        EmpClient["employeeHttp (:7208 + Single-Flight Refresh Mutex)"]
+        MedClient["mediaHttp (:7286 + Single-Flight Refresh Mutex)"]
     end
 
     subgraph EmployeeSvc["Empo.EmloyeeService.Api (:7208)"]
         EmpMW["GlobalExceptionMiddleware + CORS + JWT Auth + HasPermission"]
-        EmpCtrl["15 Controllers (Auth, Employee, Attendence, Leave*, Org, Role)"]
-        EmpMed["MediatR CQRS Handlers (Validation & AppException Only)"]
+        EmpCtrl["15 Domain Controllers (Auth, Employee, Attendence, Leave*, Org, Role/Permission, User*)"]
+        EmpMed["MediatR CQRS Handlers (Validation, OwnershipGuard & AppException Only)"]
         EmpRepo["EF Core Repositories (Pure Data Access & IsExist Helpers)"]
     end
 
@@ -51,13 +47,15 @@ flowchart TB
         MedMW["GlobalExceptionMiddleware + CORS + Shared JWT + MediaPermissions"]
         MedCtrl["MediaController (/api/post) & EmployeeDocumentController"]
         MedMed["MediatR CQRS Handlers"]
-        MedSvcImpl["MediaService & DocumentService + LocalFileStorageService"]
+        MedSvcImpl["MediaService & DocumentService + CloudinaryFileStorageService"]
+        EmpDiscovery["Track 2A: IEmployeeDirectoryClient (Consul + Fallback + IMemoryCache)"]
     end
 
-    subgraph Storage["Persistence Layer"]
+    subgraph External["Persistence & External Providers"]
         PG_Emp[("PostgreSQL (EmployeeContext)")]
         PG_Med[("PostgreSQL (MediaContext)")]
-        Disk["Local File Storage (storage/)"]
+        CLD[("Cloudinary CDN & Storage")]
+        SMTP["Brevo SMTP (Welcome & OTP Emails)"]
     end
 
     Router --> UI
@@ -68,129 +66,233 @@ flowchart TB
 
     EmpClient -->|"HTTPS Bearer JWT"| EmpMW
     MedClient -->|"HTTPS Bearer JWT"| MedMW
-    EmpClient -.->|"Phase 3+ Unified Origin"| GW
-    MedClient -.->|"Phase 3+ Unified Origin"| GW
 
     EmpMW --> EmpCtrl --> EmpMed --> EmpRepo --> PG_Emp
+    EmpMed -->|"Welcome Credentials & OTP"| SMTP
     MedMW --> MedCtrl --> MedMed --> MedSvcImpl --> PG_Med
-    MedSvcImpl --> Disk
+    MedSvcImpl --> CLD
+    MedSvcImpl -.->|"Track 2A: Batch User Lookup"| EmpDiscovery -.-> EmpMW
 ```
 
-### 2.2. Communication & Layer Contract Matrix
+### 2.2. Layer Responsibility Contract
 
 | Layer | Responsibility | Strict Boundary Rule |
 | :--- | :--- | :--- |
-| **UI Component (`*.jsx`)** | Declarative rendering, local UI state (drawer open, tab index), event delegation | Zero `axios` imports, zero direct `localStorage` reads, zero date math beyond display formatting |
-| **Custom Feature Hook (`use*.js`)** | Orchestrates TanStack Query (`useQuery`, `useMutation`), toast notifications, cache invalidation | Returns clean `{ data, isLoading, error, actions }` interface to components |
-| **Feature API Module (`*.api.js`)** | Thin async functions mapping inputs -> Axios calls -> normalized payloads | Must strictly match [api-reference.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Docs/api-reference.md) routes/DTO shapes |
-| **HTTP Client (`shared/api/*.js`)** | Injects `Bearer` JWT header, handles `401` expiry logout/refresh queue, normalizes `ErrorResponse` | Single interception path shared across `employeeHttp` and `mediaHttp` |
-| **Backend API (`*.Api`)** | `[Authorize]` + `[HasPermission]` + routing + `GlobalExceptionMiddleware` | Thin controllers delegating 100% of logic to `IMediator.Send(...)` |
-| **Backend Application (`*.Application`)** | MediatR Commands/Queries + Handlers | **Sole owner** of business validation and `AppException` throws |
-| **Backend Infrastructure (`*.Infrastructure`)** | EF Core DbContext, AutoMapper, Repositories (`Is*Exist`, `Get*`, `Add*`), Storage | Never throws HTTP/App exceptions; exposes deterministic query/persistence primitives |
+| **UI Component (`*.jsx`)** | Declarative layout, local drawer/tab UI state, accessibility attributes | Zero `axios` imports, zero direct `localStorage`, zero duplicated ownership checks |
+| **Custom Hook (`use*.js`)** | Orchestrates TanStack Query (`useQuery`, `useMutation`), optimistic updates, invalidations | Returns uniform `{ data, isLoading, error, actions }` shape |
+| **Feature API (`*.api.js`)** | Typed JSDoc request/response mapping matching [api-reference.md](./api-reference.md) | Sanitizes `search: ""`, strips unused keys, adapts Track 2A/2B fields cleanly |
+| **HTTP Client (`shared/api/*.js`)** | Injects `Authorization`, executes single-flight `refresh-token` queue on `401`, normalizes errors | Identical interceptor attached to both `employeeHttp` and `mediaHttp` |
+| **Ownership & RBAC (`shared/auth/*`)** | Evaluates `hasPermission`, `canAccessEmployeeResource`, and `canActOnLeaveRequest` | Centralized helper prevents self-approval buttons and 403 surprises |
+| **Backend API (`*.Api`)** | Routing, `[Authorize]`, `[HasPermission]`, `GlobalExceptionMiddleware` | Thin controllers delegating 100% of logic to `IMediator.Send(...)` |
+| **Backend Application** | MediatR Handlers + `OwnershipGuard` | Sole owner of validation & `AppException` throws |
+| **Backend Infrastructure** | EF Core DbContexts, Repositories, Brevo SMTP, Cloudinary SDK, Consul client | Pure data/provider operations; never throws `AppException` directly |
 
 ---
 
-## 3. JustFlow Frontend Modular Architecture
+## 3. JustFlow Frontend Modular Directory Structure
 
-```mermaid
-graph LR
-    App["src/app/ (Providers, Router, AuthGate)"] --> Shell["src/layouts/ (AppShell: Sidebar + MobileNav + TopBar)"]
-    Shell --> Guards["src/shared/auth/ (RequireAuth, RequirePermission)"]
-    Guards --> Features["src/features/ (Isolated Domain Slices)"]
-
-    Features --> Home["home/ (Home Dashboard Composition)"]
-    Features --> Att["attendance/ (ClockIn/Out, Today Card, Logs, Active Team)"]
-    Features --> Feed["media-feed/ (Posts, Likes, Comments, Uploader)"]
-    Features --> Leaves["leaves/ (Balances, Apply Drawer, Approvals, Types, Holidays)"]
-    Features --> Emp["employees/ (Directory, Profile Tabs, Bank, Education, Work, Docs)"]
-    Features --> Org["organization/ (Branches, Departments, Designations)"]
-    Features --> Admin["rbac/ (Roles, Permissions, Role Matrix)"]
-
-    Features --> SharedUI["src/shared/ui/ (Aqua Design Primitives)"]
-    Features --> SharedLib["src/shared/ (httpClients, queryKeys, dateUtils, errorParser)"]
+```text
+JustFlowWeb/
+├── public/
+│   └── favicon.svg
+├── Docs/
+│   ├── api-reference.md                   # v2.0.0 Contract Matrix (Live vs Part 1 / Track 2A / Track 2B)
+│   ├── Architecture.md                    # v2.0.0 System & Frontend Architecture
+│   ├── EdgeCases.md                       # v2.0.0 Runtime Edge-Case Catalog & Matrix
+│   ├── ImplementationPlan.md              # v2.0.0 Sync-Gated Execution Plan
+│   └── Task-1.1-Explanation.md            # Completed Task 1.1 Walkthrough
+├── .env.example                           # VITE_EMPLOYEE_API_URL, VITE_MEDIA_API_URL
+├── index.html
+├── package.json
+├── tailwind.config.js
+├── vite.config.js
+└── src/
+    ├── main.jsx
+    ├── index.css
+    ├── app/
+    │   ├── App.jsx                        # QueryClientProvider + AuthProvider + Toaster + Router
+    │   ├── router.jsx                     # Route table + lazy feature chunks + Permission guards
+    │   └── permissions.js                 # Syncs MediaPermissions + EmployeePermissions + Permissions 1:1
+    ├── layouts/
+    │   ├── AppShell.jsx                   # Responsive Sidebar + TopBar + MobileBottomNav
+    │   ├── Sidebar.jsx                    # Permission-filtered nav (Me, Team, Org, Directory, Leaves Admin, RBAC)
+    │   ├── TopBar.jsx                     # Brand, mini live Clock pill, user menu (Profile, Change Password, Logout)
+    │   └── MobileBottomNav.jsx            # < md fixed bottom bar + "More" sheet
+    ├── shared/
+    │   ├── api/
+    │   │   ├── createHttpClient.js        # Axios factory + single-flight /api/auth/refresh-token Promise mutex
+    │   │   ├── employeeHttp.js            # Axios client -> VITE_EMPLOYEE_API_URL
+    │   │   ├── mediaHttp.js               # Axios client -> VITE_MEDIA_API_URL
+    │   │   └── errorNormalizer.js         # Maps ErrorResponse (400/401/403/404/409/413/415/422/500) & RFC 7807
+    │   ├── auth/
+    │   │   ├── AuthContext.jsx            # Session state, login, logout, password refresh, storage sync
+    │   │   ├── ownership.js               # canAccessEmployeeResource, canApproveOrRejectLeave, isSelfEmployee
+    │   │   ├── RequireAuth.jsx            # Redirects unauthenticated visitors to /login
+    │   │   └── RequirePermission.jsx      # Renders crisp 403 state without triggering logout
+    │   ├── hooks/
+    │   │   ├── useDebounce.js
+    │   │   ├── useMediaQuery.js
+    │   │   └── useClockTimer.js           # UTC epoch elapsed HH:MM:SS timer + visibilitychange sync
+    │   ├── lib/
+    │   │   ├── dateUtils.js               # UTC TimeOnly parser, YYYY-MM-DD, Mon-Fri weekday check
+    │   │   ├── fileValidators.js          # 0-byte guard, max 3 post media, 50MB post vs 10MB doc + MIME
+    │   │   ├── queryKeys.js               # TanStack Query key factory
+    │   │   └── enums.js                   # EmployeeRoleEnum, AttendanceSessionStatus, LeaveRequestStatus, DocumentType
+    │   └── ui/                            # Reusable Aqua Design Primitives (<= 150 lines each)
+    │       ├── Button.jsx
+    │       ├── Card.jsx
+    │       ├── StatusBadge.jsx
+    │       ├── DataTable.jsx              # Desktop table + <768px stacked Mobile Summary Cards
+    │       ├── FormDrawer.jsx             # Sticky header/footer 100dvh drawer
+    │       ├── ConfirmDialog.jsx
+    │       ├── EmptyState.jsx
+    │       ├── SkeletonLoader.jsx
+    │       └── PageHeader.jsx
+    ├── features/
+    │   ├── auth/
+    │   │   ├── api/auth.api.js            # login, refreshToken, logout, changePassword, requestOtp, verifyForgotPassword
+    │   │   ├── components/LoginForm.jsx
+    │   │   ├── components/ForgotPasswordModal.jsx   # 2-Step Email OTP + 3-attempt guard
+    │   │   ├── components/ChangePasswordModal.jsx   # Self-service password change
+    │   │   └── pages/LoginPage.jsx
+    │   ├── home/
+    │   │   ├── components/TodayAttendanceWidget.jsx
+    │   │   ├── components/QuickLeaveSnapshot.jsx
+    │   │   ├── components/WhoIsOutTodayCard.jsx     # Sync 1 (Track 2A)
+    │   │   ├── components/CelebrationsCard.jsx      # Sync 1 (Track 2A)
+    │   │   ├── components/UpcomingHolidaysCard.jsx
+    │   │   └── pages/HomePage.jsx
+    │   ├── attendance/
+    │   │   ├── api/attendance.api.js
+    │   │   ├── hooks/useTodayAttendance.js          # Uses GET /api/attendence/{id}/today (Part 1)
+    │   │   ├── hooks/useAttendanceActions.js        # EnsureSelf ClockIn/ClockOut
+    │   │   ├── components/AttendanceSummaryBar.jsx  # Sync 1 (Track 2A /summary KPIs)
+    │   │   ├── components/AttendanceLogsTable.jsx
+    │   │   ├── components/ActiveEmployeesDrawer.jsx
+    │   │   └── pages/AttendancePage.jsx
+    │   ├── media-feed/
+    │   │   ├── api/media.api.js
+    │   │   ├── hooks/useMediaFeed.js
+    │   │   ├── hooks/usePostActions.js
+    │   │   ├── components/PostComposer.jsx          # Text + up to 3 photos/videos -> Cloudinary
+    │   │   ├── components/PostCard.jsx              # ResilientMedia + optimistic Like + Edit/Delete (Track 2A)
+    │   │   ├── components/CommentSection.jsx        # Add + Delete Comment (Track 2A)
+    │   │   └── components/MediaFeedList.jsx
+    │   ├── leaves/
+    │   │   ├── api/leaves.api.js
+    │   │   ├── api/holidays.api.js
+    │   │   ├── hooks/useLeaveBalances.js
+    │   │   ├── hooks/useLeaveRequests.js
+    │   │   ├── components/LeaveBalanceStrip.jsx
+    │   │   ├── components/ApplyLeaveDrawer.jsx
+    │   │   ├── components/LeaveRequestsTable.jsx
+    │   │   ├── components/TeamApprovalsList.jsx     # Hides Approve/Reject on self requests!
+    │   │   ├── components/LeaveTypesAdminPanel.jsx
+    │   │   ├── components/InitializeBalancesModal.jsx
+    │   │   ├── components/AdjustBalanceDrawer.jsx
+    │   │   ├── components/HolidaysPanel.jsx
+    │   │   ├── pages/LeavesPage.jsx
+    │   │   └── pages/LeaveAdminPage.jsx
+    │   ├── employees/
+    │   │   ├── api/employees.api.js
+    │   │   ├── api/documents.api.js
+    │   │   ├── hooks/useEmployeeProfile.js
+    │   │   ├── components/CreateEmployeeDrawer.jsx
+    │   │   ├── components/ProfileHeaderCard.jsx
+    │   │   ├── components/BankDetailsTab.jsx        # 404 empty Add state + EmployeeBank.ManageAny
+    │   │   ├── components/EducationTab.jsx
+    │   │   ├── components/WorkHistoryTab.jsx
+    │   │   ├── components/DocumentsTab.jsx          # Authenticated Blob download + Verify
+    │   │   ├── components/TeamTodayBoard.jsx        # Track 2A /attendence/team/{id}
+    │   │   ├── pages/MyTeamPage.jsx
+    │   │   ├── pages/DirectoryPage.jsx
+    │   │   └── pages/EmployeeProfilePage.jsx
+    │   ├── organization/
+    │   │   ├── api/org.api.js
+    │   │   ├── components/OrgCrudModal.jsx
+    │   │   ├── components/OrgAssignDrawer.jsx
+    │   │   └── pages/OrganizationPage.jsx
+    │   └── rbac/
+    │       ├── api/rbac.api.js
+    │       ├── components/RolePermissionMatrix.jsx  # Hydrated GET /role/{id} + PUT /permissions (Track 2B)
+    │       ├── components/UsersTable.jsx            # Track 2B POST /user/list + PATCH /status + assign-user
+    │       └── pages/RolesPermissionsPage.jsx
+    └── tests/
+        ├── setup.js
+        ├── mocks/handlers.js
+        ├── unit/
+        ├── integration/
+        └── e2e/
 ```
-
-### Frontend Tech Stack Choices
-
-| Concern | Chosen Package | Architectural Rationale |
-| :--- | :--- | :--- |
-| **Build & Runtime** | `React 18` + `Vite` (Plain JS) | Fast HMR, zero TypeScript transpile overhead per project choice; JSDoc types supported on shared helpers |
-| **Styling & Design System** | `Tailwind CSS` + `Radix UI` primitives | Custom Aqua Light enterprise polish without heavy library overrides; full mobile & keyboard accessibility |
-| **Icons** | `lucide-react` | Crisp, uniform 1.5px stroke enterprise iconography |
-| **Routing** | `react-router-dom` | Nested `AppShell` layouts + centralized `RequirePermission` route boundaries |
-| **Server State & Cache** | `@tanstack/react-query` | Automatic deduping, background stale-while-revalidate (crucial for shared Today Attendance between TopBar & Home), optimistic feed likes |
-| **HTTP Client** | `axios` | Interceptors for shared JWT injection, cancellation tokens, and global `ErrorResponse` extraction |
-| **Tables** | `@tanstack/react-table` | Headless sorting/filtering/client pagination wrapped inside one reusable `<DataTable />` |
-| **Forms & Validation** | `react-hook-form` + `zod` | Minimal re-renders on multi-section onboarding forms + client validation matching backend `[MaxLength]`/`[Required]` rules |
-| **Dates & Timezones** | `dayjs` *(with `utc` & `timezone` plugins)* | Clean UTC-to-local conversion for `clockInTime`/`clockOutTime`, live shift elapsed timer, and `YYYY-MM-DD` date formatting |
 
 ---
 
 ## 4. Detailed Flows & State Machines
 
-### 4.1. Authentication & Permission Hydration Flow
+### 4.1. Auth, Single-Flight Refresh Queue, OTP Reset & Logout
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User
-    participant Login as JustFlow LoginView
-    participant Auth as authStore + Axios
-    participant EmpAPI as EmployeeService (/api/auth/login)
-    participant Router as PermissionGuard
+    participant UI as JustFlow App / LoginPage
+    participant Http as createHttpClient (Refresh Mutex)
+    participant EmpAPI as EmployeeService (/api/auth/*)
 
-    User->>Login: Submit email & password
-    Login->>EmpAPI: POST /api/auth/login
-    alt Valid Active Credentials
-        EmpAPI-->>Auth: 200 LoginResponse (accessToken 30m, refreshToken 7d, userId, employeeId, role, permissions[])
-        Auth->>Auth: Store session & configure Authorization Bearer header
-        Auth->>Router: Navigate to / (JustFlow Home)
-        Router->>Router: Compute visible nav + routes from permissions Set
-    else Invalid / Inactive Account
-        EmpAPI-->>Login: 401 ErrorResponse (code UNAUTHORIZED, message)
-        Login-->>User: Inline alert banner (preserves email input)
+    User->>UI: Sign in (email, password)
+    UI->>EmpAPI: POST /api/auth/login
+    EmpAPI-->>UI: 200 LoginResponse (accessToken 30m, refreshToken 7d, fullName, email, role, permissions[])
+
+    Note over Http: Later, accessToken expires; 3 Home widgets call APIs concurrently
+    UI->>Http: Parallel GET /attendence/today & GET /post/feed & GET /leave-balance
+    Http-->>Http: All 3 receive HTTP 401
+    Http->>Http: Hold callers behind single shared refreshPromise
+    Http->>EmpAPI: POST /api/auth/refresh-token (one call only)
+    alt Refresh Token Valid
+        EmpAPI-->>Http: 200 New LoginResponse (rotated refreshToken + reloaded DB permissions[])
+        Http-->>UI: Retry all 3 queued requests seamlessly with new Bearer token
+    else Refresh Token Expired / Revoked
+        EmpAPI-->>Http: 401 Unauthorized
+        Http->>UI: Single-flight logout(), clear QueryCache, redirect /login?sessionExpired=1
     end
+
+    Note over User,EmpAPI: Optional 2-Step OTP Reset (ForgotPasswordModal)
+    User->>EmpAPI: POST /api/auth/forgot-password/request-otp (email)
+    EmpAPI-->>User: 200 Generic Confirmation + Brevo Email (6-digit OTP, 10m TTL)
+    User->>EmpAPI: PATCH /api/auth/forgot-password (email, otp, newPassword)
+    EmpAPI-->>User: 200 true (invalidates OTP & revokes all refresh tokens)
 ```
 
-### 4.2. JustFlow Home Flow: Today's Attendance + Clock In/Out + Media Feed
-
-This is the primary daily user journey on landing at `/` across both Desktop and Mobile:
+### 4.2. JustFlow Home Hydration (Attendance, Cloudinary Feed & Widgets)
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Emp as Employee (Desktop / Mobile)
     participant Home as HomePage
-    participant AttQ as useTodayAttendance
-    participant FeedQ as useMediaFeed
     participant EmpAPI as EmployeeService (:7208)
     participant MedAPI as MediaService (:7286)
+    participant CLD as Cloudinary CDN
 
-    par Initial Parallel Hydration on /
-        Home->>AttQ: Query today's attendance (employeeId, today YYYY-MM-DD)
-        AttQ->>EmpAPI: POST /api/attendence/list (Phases 1-2) / GET .../today (Phase 3+)
-        EmpAPI-->>AttQ: AttendanceListResponse (collection[])
-        AttQ-->>Home: Render Clock-In / Live Shift Timer / Shift Summary Card
+    par Parallel Home Hydration
+        Home->>EmpAPI: GET /api/attendence/{employeeId}/today
+        EmpAPI-->>Home: Today's Attendance Session or null
     and
-        Home->>FeedQ: Infinite query pageNumber=1, pageSize=10
-        FeedQ->>MedAPI: GET /api/post/feed?pageNumber=1&pageSize=10
-        MedAPI-->>FeedQ: GetFeedResponse (posts[], totalCount, hasMore)
-        FeedQ-->>Home: Render Company Media Feed cards
+        Home->>MedAPI: GET /api/post/feed?pageNumber=1&pageSize=10
+        MedAPI-->>Home: Posts with Cloudinary SecureUrls
+        Home->>CLD: Load images/videos directly via CDN URL
+    and
+        Home->>EmpAPI: GET /api/leave-balance/{employeeId} + POST /api/holiday/list
+        EmpAPI-->>Home: Balances & Upcoming Holidays
     end
 
-    Emp->>Home: Tap [Clock In] (Weekday Mon-Fri)
+    Emp->>Home: Tap [Clock In] (Self Only, Mon-Fri)
     Home->>EmpAPI: POST /api/attendence/clockIn (employeeId, clockInDevice)
-    alt Weekday & No Open Session
-        EmpAPI-->>Home: 200 OK (empty body)
-        Home->>AttQ: Invalidate ['attendance', 'today', employeeId] & ['attendance', 'active']
-        AttQ-->>Home: Card transitions to Active Shift + Live Elapsed Timer
-    else Weekend (Sat/Sun) or Already Active
-        EmpAPI-->>Home: 400 / 409 ErrorResponse
-        Home-->>Emp: Toast + non-blocking status banner
-    end
+    EmpAPI-->>Home: 200 OK (empty body)
+    Home->>EmpAPI: Refetch GET /api/attendence/{employeeId}/today -> Start Live UTC Timer
 ```
 
-### 4.3. Apply Leave Flow (Working-Day Preview -> Submit -> Manager Action)
+### 4.3. Leave Apply, Live Calculation & Hierarchy Approval
 
 ```mermaid
 sequenceDiagram
@@ -200,273 +302,64 @@ sequenceDiagram
     participant EmpAPI as EmployeeService
     actor Mgr as Manager / HR
 
-    Emp->>Drawer: Pick LeaveType, StartDate, EndDate, IsHalfDay
-    Drawer->>EmpAPI: GET /api/leave-request/calculate-days?employeeId=...&startDate=...&endDate=...&isHalfDay=...
-    EmpAPI-->>Drawer: LeaveDaysCalculationModel (calendarDays, weekendDays, holidayDays, workingDays)
-    Drawer->>Drawer: Compare workingDays vs cached LeaveBalance.available
-    Emp->>Drawer: Click [Submit Leave Request]
+    Emp->>Drawer: Select LeaveType, Dates, IsHalfDay
+    Drawer->>EmpAPI: GET /api/leave-request/calculate-days
+    EmpAPI-->>Drawer: { calendarDays, weekendDays, holidayDays, workingDays }
+    Emp->>Drawer: Submit Leave
     Drawer->>EmpAPI: POST /api/leave-request/{employeeId}/apply
-    EmpAPI-->>Drawer: 200 LeaveRequestDto (id) & Pending status
-    Note over Drawer,EmpAPI: Server re-validates weekends/holidays, overlaps (409), and balance (400)
+    EmpAPI-->>Drawer: 200 { id } (Pending)
 
     Mgr->>EmpAPI: GET /api/leave-request/manager/{managerId}
-    alt Approve
-        Mgr->>EmpAPI: PATCH /api/leave-request/{leaveId}/approve
-        Note right of EmpAPI: Sets Approved, increments EmployeeLeaveBalance.Used
-    else Reject
-        Mgr->>EmpAPI: PATCH /api/leave-request/{leaveId}/reject (rejectionReason)
-    end
-```
-
-### 4.4. Core Domain State Machines
-
-```mermaid
-stateDiagram-v2
-    state "Attendance Session (Weekday Only)" as Att {
-        [*] --> NotStarted: Morning / No session today
-        NotStarted --> Active: ClockIn Mon-Fri (status = 0)
-        Active --> InActive: ClockOut (status = 1, calculates workedHours)
-        InActive --> [*]: Shift recorded
-    }
-```
-
-```mermaid
-stateDiagram-v2
-    state "Leave Request Lifecycle" as Leave {
-        [*] --> Pending: Apply Leave (status = 1)
-        Pending --> Approved: Manager/HR Approve (status = 2, balance.Used += days)
-        Pending --> Rejected: Manager/HR Reject (status = 3, rejectionReason saved)
-        Pending --> Cancelled: Employee Cancel (status = 4, no balance change)
-        Approved --> Cancelled: Employee Cancel (status = 4, balance.Used -= days)
-        Rejected --> [*]
-        Cancelled --> [*]
-    }
+    Note over Mgr,EmpAPI: UI hides Approve/Reject on Mgr's own requests (EnsureCanApproveOrReject)
+    Mgr->>EmpAPI: PATCH /api/leave-request/{leaveId}/approve
+    Note right of EmpAPI: Re-checks paid balance (Part 1), increments balance.Used, invalidates Requests & Balances
 ```
 
 ---
 
-## 5. Responsive Layout & Aqua Light UI Architecture
+## 5. Responsive Layout & Aqua Crisp Light Tokens
 
-### 5.1. Visual Theme Tokens ("Aqua Crisp Enterprise" — Light Mode)
+All theme tokens live in [tailwind.config.js](file:///c:/Users/aliri/source/repos/JustFlowWeb/tailwind.config.js) and [index.css](file:///c:/Users/aliri/source/repos/JustFlowWeb/src/index.css) (completed in Task 1.1):
+- **Palette:** Canvas `#F8FAFC` (`bg-canvas`), Surface `#FFFFFF` (`bg-surface`), Hairline `#E2E8F0` (`border-hairline`), Primary Aqua `#0891B2` / `#0E7490` (`aqua-600`/`700`), Soft Tint `#ECFEFF` (`aqua-50`), Teal Accent `#14B8A6` (`tealAccent-500`).
+- **Status Pills & Numerals:** `.status-pill-{success|warning|danger|info|neutral}` and `.tabular-nums` on every live clock, worked hour, date, and leave balance counter.
+- **Breakpoints:**
+  - **Desktop (`>= 1024px`):** Collapsible `240px` Sidebar + `56px` TopBar + 2-col Home (`~65%` Feed / `~35%` sticky Right Rail).
+  - **Tablet (`768px–1023px`):** Icon-collapsed Sidebar + Top Attendance Strip above Feed + horizontal-scroll DataTable.
+  - **Mobile (`< 768px`):** Sticky TopBar + Fixed **Bottom Nav Bar** (`Home`, `Attendance`, `Leaves`, `More` drawer), stacked Home Hero (**Attendance -> Leave Strip -> Out Today -> Feed**), `100dvh` full-height FormDrawers, and stacked **Mobile Summary Cards** replacing wide tables.
 
-| Token Role | Hex / Tailwind Reference | Usage in JustFlow |
+---
+
+## 6. Concurrent API ↔ UI Synchronization Model
+
+Because `EmpoAPI` Part 2 (**Track 2A** & **Track 2B**) advances simultaneously with `JustFlowWeb` UI phases, coupling between backend changes and React components is strictly isolated:
+
+1. **Contract Isolation Rule:** Only `src/shared/api/*`, `src/app/permissions.js`, `src/shared/auth/ownership.js`, and `src/features/*/api/*.api.js` inspect raw backend route strings or DTO keys. UI components consume normalized domain hooks (`useTodayAttendance`, `useMediaFeed`).
+2. **Mandatory Re-Sync & Review Gates (`ImplementationPlan.md v2.0.0`):**
+   - **After Phase 2 (`Tasks 2.6 & 2.7`):** Inspect landed Track 2A changes -> update `api-reference.md` & `*.api.js` -> adapt UI (e.g., light up hydrated Feed author names, Post Edit & Comment Delete, Attendance `/summary` + range filters, `WhoIsOutToday` & `Celebrations`, enriched Org badges on Profile) -> **User Review Gate** before Phase 3.
+   - **After Phase 3 (`Tasks 3.4 & 3.5`):** Inspect landed Track 2B changes (`GET /role/{id}` permissions, `PUT .../permissions`, `POST /user/list`, pagination rollout) -> switch relevant `<DataTable>` instances from `"client"` to `"server"` -> **User Review Gate** before Phase 4.
+   - **After Phase 4 (`Task 4.4`):** Full end-to-end API↔UI parity walkthrough -> **User Review Gate** before Phase 5 automated regression lock-in.
+
+---
+
+## 7. Senior-Engineer Coding Standards & Test Coverage
+
+### Coding Rules
+1. Keep components focused (`<= 150` lines); split heavy pages into domain widgets.
+2. Never duplicate `isSelf || hasPermission('*.ManageAny')` inside JSX — import `canAccessEmployeeResource` and `canActOnLeaveRequest` from `shared/auth/ownership.js`.
+3. Never hardcode permission strings or routes (`Attendence` spelling centralized in `permissions.js` & `attendance.api.js`).
+4. Always sanitize search params (`search: (q ?? '').trim()`) and run early returns (`isLoading`, `isError`, empty list) before rendering tables.
+5. Configure global `QueryClient` with `retry: false` on mutations and non-retry on `401`/`403`/`404` queries.
+
+### Priority Test Matrix (`Vitest` + `RTL/MSW` + `Playwright`)
+
+| ID | Area | Verification Target |
 | :--- | :--- | :--- |
-| **App Canvas** | `#F8FAFC` (`slate-50`) | Page background behind cards for low glare |
-| **Surface / Card** | `#FFFFFF` (`white`) | Panels, DataTables, Feed posts, Slide-over drawers |
-| **Border Hairline** | `#E2E8F0` (`slate-200`) | 1px card/table/input boundaries (minimal heavy drop-shadows) |
-| **Primary Brand (Aqua)** | `#0891B2` (`cyan-600`) | Primary CTAs (`Clock In`, `Apply Leave`, `Post`), active focus rings |
-| **Primary Hover / Deep** | `#0E7490` (`cyan-700`) | Button hover states, active header indicators |
-| **Primary Soft Tint** | `#ECFEFF` (`cyan-50`) | Active sidebar nav pill, Today card subtle header wash |
-| **Accent Teal** | `#14B8A6` (`teal-500`) | Progress bars (leave balance), positive shift progress ring |
-| **Text Primary / Muted** | `#0F172A` (`slate-900`) / `#64748B` (`slate-500`) | High-contrast body/headings & secondary timestamps |
-| **Semantic Status Pills** | Emerald `#ECFDF5/#047857` · Amber `#FFFBEB/#B45309` · Rose `#FFF1F2/#BE123C` · Sky `#F0F9FF/#0369A1` | Active/Approved/Present · Pending/Half-Day · Rejected/Inactive/Absent · Holiday/Info |
-| **Typography** | `Inter` + `font-variant-numeric: tabular-nums` | Applied strictly to clocks, worked hours, dates, IDs, and balance columns |
-
-### 5.2. Breakpoint Behavior (Desktop vs. Tablet vs. Mobile)
-
-| Viewport | Navigation Shell | Home Layout (`/`) | Data Tables & Modals |
-| :--- | :--- | :--- | :--- |
-| **Desktop (`>= 1024px`)** | Fixed collapsible Left Sidebar (`240px`) + Sticky TopBar (`56px`) with compact Clock pill | 2-Column split: **Media Feed (~65% left)** + **Sticky Right Rail (~35%): Clock In/Out Card, Today's Attendance Summary, Leave Snapshot, Upcoming Holidays** | Full `<DataTable />` + Right Slide-Over `<FormDrawer />` (`480px`) |
-| **Tablet (`768px–1023px`)** | Icon-collapsed Sidebar or Slide-over Menu + TopBar | **Top Priority Strip** (Clock In/Out + Today's Attendance side-by-side) above stacked Media Feed | Horizontal-scroll `<DataTable />` with sticky first column + `<FormDrawer />` |
-| **Mobile (`< 768px`)** | Sticky compact TopBar + **Bottom Tab Bar** (`Home`, `Attendance`, `Leaves`, `More` drawer for Team/Directory/Admin) | Single-column Priority Stack: **1) Clock In/Out & Live Timer Hero -> 2) Today's Attendance Card -> 3) Quick Leave Balance Strip -> 4) Company Media Feed** | Auto-switches table rows to stacked **Mobile Summary Cards**; drawers become **Full-Height Bottom/Side Sheets (`100vw`)**; min `44x44px` tap targets |
-
----
-
-## 6. Folder Structure & Modular Distribution
-
-### 6.1. Proposed `JustFlow` Frontend Directory Structure (`src/`)
-
-```text
-JustFlow/
-├── public/
-│   └── favicon.svg
-├── .env.example                           # VITE_EMPLOYEE_API_URL, VITE_MEDIA_API_URL
-├── index.html                             # Inter font + root mount
-├── package.json
-├── tailwind.config.js                     # Aqua color tokens & tabular-nums utilities
-├── vite.config.js                         # @ alias -> ./src, dev server config
-└── src/
-    ├── main.jsx                           # ReactDOM root
-    ├── app/
-    │   ├── App.jsx                        # QueryClientProvider + AuthProvider + Toaster + Router
-    │   ├── router.jsx                     # Route table + lazy feature chunks + PermissionGuard
-    │   └── permissions.js                 # Mirrors EmpoAPI Permissions.cs & MediaPermissions.cs 1:1
-    ├── layouts/
-    │   ├── AppShell.jsx                   # Responsive Sidebar + TopBar + MobileBottomNav
-    │   ├── Sidebar.jsx                    # Permission-filtered navigation groups
-    │   ├── TopBar.jsx                     # Brand, search trigger, mini Today status pill, user menu
-    │   └── MobileBottomNav.jsx            # < md fixed bottom bar + "More" sheet
-    ├── shared/
-    │   ├── api/
-    │   │   ├── createHttpClient.js        # Factory building configured Axios + JWT & Error normalizer
-    │   │   ├── employeeHttp.js            # Axios instance for VITE_EMPLOYEE_API_URL
-    │   │   ├── mediaHttp.js               # Axios instance for VITE_MEDIA_API_URL
-    │   │   └── errorNormalizer.js         # Maps ErrorResponse / RFC7807 / Network to uniform UI error
-    │   ├── auth/
-    │   │   ├── AuthContext.jsx            # Session state, login, logout, hasPermission(key), hasAny(keys)
-    │   │   ├── RequireAuth.jsx            # Redirects unauthenticated users to /login
-    │   │   └── RequirePermission.jsx      # Renders 403 ForbiddenCard if claim absent
-    │   ├── hooks/
-    │   │   ├── useDebounce.js             # Table/filter search debounce (300ms)
-    │   │   ├── useMediaQuery.js           # Breakpoint helper for responsive table -> card switching
-    │   │   └── useClockTimer.js           # Live HH:MM:SS elapsed timer from UTC clockInTime
-    │   ├── lib/
-    │   │   ├── dateUtils.js               # UTC time parsing, YYYY-MM-DD formatting, weekday check
-    │   │   ├── fileValidators.js          # MIME + size (>0B, <=10MB docs / <=50MB posts) guards
-    │   │   ├── queryKeys.js               # Centralized TanStack Query key factory
-    │   │   └── enums.js                   # EmployeeRoleEnum, LeaveRequestStatus, DocumentType maps
-    │   └── ui/                            # Reusable Aqua Design Primitives (no domain logic)
-    │       ├── Button.jsx
-    │       ├── Card.jsx
-    │       ├── StatusBadge.jsx
-    │       ├── DataTable.jsx              # Desktop table + auto mobile card renderer + paging bar
-    │       ├── FormDrawer.jsx             # Right slide-over (desktop) / full sheet (mobile)
-    │       ├── ConfirmDialog.jsx
-    │       ├── EmptyState.jsx
-    │       ├── SkeletonLoader.jsx
-    │       └── PageHeader.jsx
-    ├── features/
-    │   ├── auth/
-    │   │   ├── api/auth.api.js
-    │   │   ├── components/LoginForm.jsx
-    │   │   ├── components/ForgotPasswordModal.jsx
-    │   │   └── pages/LoginPage.jsx
-    │   ├── home/
-    │   │   ├── components/TodayAttendanceWidget.jsx   # Clock In/Out CTA + Live Timer + Today summary
-    │   │   ├── components/QuickLeaveSnapshot.jsx
-    │   │   ├── components/UpcomingHolidaysCard.jsx
-    │   │   └── pages/HomePage.jsx                     # Mobile & Desktop layout orchestrator
-    │   ├── attendance/
-    │   │   ├── api/attendance.api.js
-    │   │   ├── hooks/useTodayAttendance.js
-    │   │   ├── hooks/useAttendanceActions.js
-    │   │   ├── components/AttendanceLogsTable.jsx
-    │   │   ├── components/ActiveEmployeesDrawer.jsx
-    │   │   └── pages/AttendancePage.jsx
-    │   ├── media-feed/
-    │   │   ├── api/media.api.js
-    │   │   ├── hooks/useMediaFeed.js
-    │   │   ├── hooks/usePostActions.js
-    │   │   ├── components/PostComposer.jsx            # Text + multi-file photo/video picker & validation
-    │   │   ├── components/PostCard.jsx                # Media carousel/fallback + Like + Comments toggle
-    │   │   ├── components/CommentSection.jsx
-    │   │   └── components/MediaFeedList.jsx
-    │   ├── leaves/
-    │   │   ├── api/leaves.api.js
-    │   │   ├── api/holidays.api.js
-    │   │   ├── hooks/useLeaveBalances.js
-    │   │   ├── hooks/useLeaveRequests.js
-    │   │   ├── components/LeaveBalanceStrip.jsx
-    │   │   ├── components/ApplyLeaveDrawer.jsx        # Live CalculateDays + half-day + overlap feedback
-    │   │   ├── components/LeaveRequestsTable.jsx
-    │   │   ├── components/TeamApprovalsList.jsx
-    │   │   ├── components/HolidaysPanel.jsx
-    │   │   └── pages/LeavesPage.jsx
-    │   ├── employees/
-    │   │   ├── api/employees.api.js
-    │   │   ├── api/documents.api.js
-    │   │   ├── hooks/useEmployeeProfile.js
-    │   │   ├── components/CreateEmployeeDrawer.jsx
-    │   │   ├── components/ProfileHeaderCard.jsx
-    │   │   ├── components/BankDetailsTab.jsx          # Treats 404 from API as "Add Bank Details" state
-    │   │   ├── components/EducationTab.jsx
-    │   │   ├── components/WorkHistoryTab.jsx
-    │   │   ├── components/DocumentsTab.jsx            # Authenticated Blob download + Verify action
-    │   │   ├── pages/DirectoryPage.jsx
-    │   │   └── pages/EmployeeProfilePage.jsx
-    │   ├── organization/
-    │   │   ├── api/org.api.js                         # Branches, Departments, Designations
-    │   │   ├── components/OrgCrudModal.jsx            # Shared config-driven Create/Edit form
-    │   │   └── pages/OrganizationPage.jsx
-    │   └── rbac/
-    │       ├── api/rbac.api.js                        # Roles & Permissions
-    │       ├── components/RolePermissionMatrix.jsx
-    │       └── pages/RolesPermissionsPage.jsx
-    └── tests/                                         # Vitest + Testing Library + Playwright setup
-        ├── setup.js
-        ├── mocks/handlers.js                          # MSW API handlers matching api-reference.md
-        └── unit/ integration/
-```
-
-### 6.2. Existing `EmpoAPI` Backend Structure (Reference)
-
-```text
-EmpoAPI/
-├── Empo.BuildingBlocks.Application/     # CommandBase, QueryBase, SharedModels (ModelFilterBase)
-├── Empo.BuildingBlocks.Domain/          # IUnitOfWork
-├── Empo.BuildingBlocks.Infrastructure/  # JwtExtensions, HasPermission, AppException hierarchy, Constants
-├── Empo.EmloyeeService.Api/             # Controllers (15), Permissions.cs, GlobalExceptionMiddleware, Startup
-├── Empo.EmployeeService.Application/    # Domain CQRS folders (Employees, Attendence, Leaves, AuthService, ...)
-├── Empo.EmployeeService.Domain/         # Core domain enums
-├── Empo.EmployeeService.Infrastructure/ # EmployeeContext, DataSeeder, EmployeeMapper, Repositories
-├── Empo.MediaService.Api/               # MediaController, EmployeeDocumentController, MediaPermissions.cs
-├── Empo.MediaService.Application/       # Media & EmployeeDocument commands/queries
-├── Empo.MediaService.Infrastructure/    # MediaContext, MediaService, DocumentService, LocalFileStorageService
-└── Empo.ApiGateway/                     # Post-Phase 2 YARP Gateway host
-```
-
----
-
-## 7. Naming Conventions & Senior-Engineer Coding Standards
-
-### 7.1. Strict Naming Conventions Matrix
-
-| Entity | Convention | Correct Examples | Avoid |
-| :--- | :--- | :--- | :--- |
-| **Feature / Shared Folders** | `kebab-case` | `features/media-feed/`, `shared/api/` | `features/MediaFeed/`, `src/Components/` |
-| **React Components & Pages** | `PascalCase.jsx` | `TodayAttendanceWidget.jsx`, `HomePage.jsx` | `todayAttendance.jsx`, `index.jsx` everywhere |
-| **Hooks** | `useCamelCase.js` | `useTodayAttendance.js`, `useDebounce.js` | `getAttendanceHook.js` |
-| **API Modules & Utilities** | `camelCase.api.js` / `camelCase.js` | `attendance.api.js`, `fileValidators.js` | `AttendanceService.js` mixing UI + API |
-| **Validation Schemas** | `camelCase.schema.js` | `applyLeave.schema.js` | Inline huge Zod schemas inside JSX |
-| **TanStack Query Keys** | Hierarchical arrays in `queryKeys.js` | `['attendance', 'today', empId]` | Raw ad-hoc string arrays inside components |
-| **URL Routes** | Lowercase `kebab-case` | `/my-profile`, `/leave-requests`, `/org/branches` | `/LeaveRequestList`, `/emp_detail` |
-| **Permission Constants** | Exact match to backend `Permissions.cs` | `PERMISSIONS.ATTENDENCE_CLOCK_IN` (`'Attendence.ClockIn'`) | Spelling `'Attendance.ClockIn'` (breaks JWT claim match!) |
-| **Boolean Props & State** | `is` / `has` / `can` / `should` prefix | `isLoading`, `canApprove`, `hasMore` | `loadingFlag`, `checkApprove` |
-| **Event Handlers** | `handle<Event>` internally, `on<Event>` props | Prop `onClockIn`, internal `handleClockIn` | `clicked()`, `doSubmit()` |
-
-### 7.2. Minimal, Well-Distributed Code Rules ("Senior Reviewer Checklist")
-
-1. **Small, Focused Components (`<= 150` lines):** Split large UI surfaces cleanly (e.g., `HomePage.jsx` composes `<TodayAttendanceWidget />`, `<PostComposer />`, `<MediaFeedList />`, `<QuickLeaveSnapshot />` instead of one 600-line file).
-2. **One HTTP Error Path & Factory:** Use a single `createHttpClient(baseURL)` factory for `employeeHttp` and `mediaHttp` so auth header attachment, `401` logout/refresh behavior, and `ErrorResponse` extraction live in **one** file.
-3. **Config-Driven Repetition Elimination:** Do not write 3 separate modal forms for Department, Designation, and Branch when `<OrgCrudModal fields={ORG_CONFIG[type]} />` or shared form field primitives eliminate duplicate submit/error/loading boilerplate — while keeping module differences explicit and readable.
-4. **Early Returns & Guard Clauses:** In hooks, validators, and render functions, handle `isLoading`, `isError`, and `!items.length` early at the top rather than nesting ternaries 4 levels deep.
-5. **Client-Side Paging Adapter Helper:** Because several backend `/list` endpoints return all rows unpaginated while `leave-request`, `leave-balance`, `holiday`, and `post/feed` paginate on the server, wrap both behind a single `<DataTable mode="server" | "client" />` prop so feature code stays minimal.
-6. **Zero Magic Strings or Dates:** Keep enum integer maps (`STATUS_META[LeaveRequestStatus.Approved]`), permission strings (`PERMISSIONS.*`), and backend route quirks (`/api/attendence/...`) centralized in `shared/lib/` and `*.api.js`.
-
----
-
-## 8. Test Strategy & Core Test Cases
-
-### 8.1. Testing Pyramid & Tooling
-
-| Layer | Tools | Target Coverage |
-| :--- | :--- | :--- |
-| **Unit Tests** | `Vitest` | Utility functions (`dateUtils` UTC shift calc, `fileValidators`, `errorNormalizer`, `permissions` helper, `queryKeys`) |
-| **Hook & Component Integration** | `Vitest` + `React Testing Library` + `MSW` | Forms, permission gates, `TodayAttendanceWidget`, `ApplyLeaveDrawer`, `MediaFeedList`, `BankDetailsTab` `404` handling |
-| **End-to-End & Responsive** | `Playwright` *(Desktop `1440×900` & Mobile `390×844`)* | Login -> Home Clock-In -> Live Timer -> Media Post/Like -> Apply Leave -> Manager Approval -> Logout |
-
-### 8.2. Priority Functional & Edge Test Cases
-
-| ID | Area | Scenario (Given / When / Then) | Expected Assertion |
-| :--- | :--- | :--- | :--- |
-| **TC-AUTH-01** | Auth Flow | **Given** valid credentials on `/login`, **When** submitting form, **Then** `/api/auth/login` resolves | Stores token + permissions, redirects to `/`, renders Home |
-| **TC-AUTH-02** | Auth Guard | **Given** user without `LeaveBalance.Initialize`, **When** navigating to `/admin/leave-init`, **Then** guard runs | Redirects/renders Access Denied without firing API call |
-| **TC-HOME-01** | Home Clock-In | **Given** weekday & no active session today, **When** clicking `Clock In`, **Then** `POST /api/attendence/clockIn` returns `200` empty body | Invalidates today's query, displays `Clock Out` + ticking `HH:MM:SS` timer |
-| **TC-HOME-02** | Weekend Guard | **Given** Saturday/Sunday or `400` weekend error from API, **When** viewing/clicking Clock In | Displays weekday policy notice, prevents spinner lock |
-| **TC-HOME-03** | Mobile Home Stack | **Given** `390×844` mobile viewport on `/`, **When** Home mounts | `TodayAttendanceWidget` renders **above** `MediaFeedList`; bottom nav bar visible without horizontal overflow |
-| **TC-MEDIA-01** | Feed Upload Validation | **Given** user selects empty `0 KB` file or `55 MB` video in `PostComposer` | Blocked synchronously client-side with clear size/file error; API not called |
-| **TC-MEDIA-02** | Optimistic Like & Comment | **Given** post card on Home feed, **When** clicking Like | `likeCount` updates immediately, reconciles with `{ liked }` response, reverts cleanly on error |
-| **TC-MEDIA-03** | Author Fallback | **Given** `GetFeedResponse` post with `postedByName: ""` | Renders safe fallback author label (resolved name or `"Team Member"`), zero UI crash |
-| **TC-LEAVE-01** | Live Leave Calculator | **Given** user picks Fri–Tue range including 1 holiday, **When** dates change | Calls `calculate-days`, displays `workingDays`, disables Submit if `workingDays === 0` or `> available` |
-| **TC-PROF-01** | Empty Bank `404` | **Given** `GET /api/bank/{employeeId}` returns `404` | Renders clean "No Bank Details Added Yet" empty state + Add CTA instead of red error page |
-| **TC-DOC-01** | Auth Blob Download | **Given** verified employee document row, **When** clicking Download | Calls Axios `{ responseType: 'blob' }` with Bearer JWT and triggers browser file save |
-
----
-
-## 9. Security, Caching & Phased Evolution Alignment
-
-1. **Client Token Hygiene & Auto-Logout:** Never embed JWT secrets or hardcoded credentials in Vite bundle env vars. On any `401 Unauthorized` response from non-auth endpoints, `createHttpClient` clears auth state, resets `queryClient.clear()`, and routes to `/login?expired=1` cleanly (once `/api/auth/refresh` ships in Phase 3+, the interceptor adds a single-flight Promise lock queue to retry failed calls seamlessly).
-2. **File Download & Render Safety:** Employee documents are fetched exclusively via authenticated Axios blob requests (`URL.createObjectURL` + cleanup revoke). Feed images/videos use defensive `onError` fallback rendering while `MediaService` static serving is finalized.
-3. **Phased Architectural Roadmap Sync:**
-   * **Phases 1–2 (`JustFlow` Core Launch):** Direct `employeeHttp` (`:7208`) + `mediaHttp` (`:7286`) clients; Home uses `POST /api/attendence/list` filtered to today's date + `GET /api/post/feed`.
-   * **Phase 3+ (Post-Phase 2 Backend Sync):** Wire `GET /api/attendence/{id}/today`, silent JWT `/api/auth/refresh`, enriched Employee Org badges (`Department`/`Branch`/`Designation`), Manager Team view, Media edit/comment delete + author hydration, and switch `VITE_*_API_URL` behind `Empo.ApiGateway` (YARP).
+| **TC-AUTH-01** | Single-Flight Refresh | 3 parallel `401` responses trigger **1** `POST /api/auth/refresh-token` call and retry all 3 seamlessly |
+| **TC-AUTH-02** | Expired Refresh & Change Password | Dead refresh token clears QueryCache & logs out once; `ChangePassword` clears stale refresh state |
+| **TC-AUTH-03** | 2-Step OTP Reset | `request-otp` renders Step 2 smoothly; 3 failed OTP guesses show attempt-limit guidance without resetting email |
+| **TC-OWN-01** | `ManageAny` & Self-Approval | Admin cannot click Clock In/Out on another profile (`EnsureSelf`) and cannot Approve/Reject own leave (`EnsureCanApproveOrReject`) |
+| **TC-HOME-01** | Clock-In & Mobile Timer | Empty `200 OK` starts UTC live timer; weekend Sat/Sun disables button; mobile `visibilitychange` snaps elapsed seconds accurately |
+| **TC-MEDIA-01** | Cloudinary Upload Guards | Blocks `> 3` files (`400`), `0`-byte files, and `> 50 MB` videos synchronously before API call; optimistic Like rolls back cleanly |
+| **TC-LEAVE-01** | Live Leave Calc & Sync | Half-day locks `endDate = startDate`; `0` working days disables Submit; Approve/Cancel invalidates balances immediately |
+| **TC-PROF-01** | Bank `404` & Blob Download | `404` renders Add Bank form; Document download fetches via Axios `{ responseType: 'blob' }` + `revokeObjectURL` |
+| **TC-MOB-01** | Responsive `390×844` Audit | Attendance above Feed on Home, `<DataTable>` switches to Mobile Cards, zero horizontal overflow, `>= 44×44px` tap targets |
