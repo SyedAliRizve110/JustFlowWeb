@@ -1,6 +1,8 @@
+import { CelebrationsCard } from '@/features/home/components/CelebrationsCard';
 import { QuickLeaveSnapshot } from '@/features/home/components/QuickLeaveSnapshot';
 import { TodayAttendanceWidget } from '@/features/home/components/TodayAttendanceWidget';
 import { UpcomingHolidaysCard } from '@/features/home/components/UpcomingHolidaysCard';
+import { WhoIsOutTodayCard } from '@/features/home/components/WhoIsOutTodayCard';
 import { MediaFeedList } from '@/features/media-feed/components/MediaFeedList';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { PageHeader } from '@/shared/ui';
@@ -20,6 +22,8 @@ export function HomePage() {
         <div className="order-1 space-y-5 lg:order-2 lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
           <TodayAttendanceWidget />
           <QuickLeaveSnapshot />
+          <WhoIsOutTodayCard />
+          <CelebrationsCard />
           <UpcomingHolidaysCard />
         </div>
 

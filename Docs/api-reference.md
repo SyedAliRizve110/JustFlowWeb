@@ -8,7 +8,7 @@
 > **Lifecycle Legend Used Throughout This Contract:**
 > - **`LIVE`** — Deployed in `EmpoAPI` today (`main`/`dev`).
 > - **`PART 1`** — Critical pre-UI blocker in [Implentation.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/Implentation.md) Part 1 (lands **before** UI Task 1.2 begins).
-> - **`TRACK 2A`** — Concurrent backend track landing for **Sync Checkpoint 1** (before UI Phase 3).
+> - **`TRACK 2A`** — Concurrent backend track synced at **Sync Checkpoint 1** (`LIVE`).
 > - **`TRACK 2B`** — Concurrent backend track landing for **Sync Checkpoint 2** (before UI Phase 4).
 
 ---
@@ -22,7 +22,7 @@ flowchart LR
     UI["JustFlow Web<br/>Vite (http://localhost:5173)"] -->|Auth, Org, Employees, Attendance, Leaves, RBAC| EMP["EmployeeService API<br/>https://localhost:7208 (HTTP :5049)"]
     UI -->|Media Feed & Employee Documents| MED["MediaService API<br/>https://localhost:7286 (HTTP :5200)"]
     EMP -.->|Shared JWT Key & Issuer| MED
-    MED -.->|Track 2A: Consul / Fallback Batch Lookup| EMP
+    MED -.->|LIVE: Batch HTTP + IMemoryCache Lookup| EMP
     MED -->|Upload & Signed Download| CLD[("Cloudinary CDN & Storage")]
     EMP -->|Welcome & OTP Emails| SMTP["Brevo SMTP"]
 ```
@@ -141,9 +141,9 @@ All handled exceptions in **both** services serialize `ErrorResponse` in camelCa
 | `POST /api/leave-balance/list` | `LIVE` — Server `.Skip()/.Take()` | — |
 | `POST /api/leave-request/list` | `LIVE` — Server `.Skip()/.Take()` + sorting | — |
 | `POST /api/holiday/list` | `LIVE` — Server `.Skip()/.Take()` (`date asc`) | — |
-| `GET /api/post/feed` | `LIVE` — Server `.Skip()/.Take()` (`createdAt desc`) | Author names hydrated in `TRACK 2A` |
-| `POST /api/employee/list` & `POST /api/attendence/list` | `LIVE` — Unpaginated (client paging) | Server filters + `.Skip()/.Take()` in `TRACK 2A` |
-| `POST /api/attendence/active-employee` | `LIVE` — Unpaginated & undated | Date + Org filters + `.Skip()/.Take()` in `TRACK 2A` |
+| `GET /api/post/feed` | `LIVE` — Server `.Skip()/.Take()` (`createdAt desc`) | Author names hydrated (`LIVE`) |
+| `POST /api/employee/list` & `POST /api/attendence/list` | `LIVE` — Server filters + `.Skip()/.Take()` | — |
+| `POST /api/attendence/active-employee` | `LIVE` — Date + Org filters + `.Skip()/.Take()` | — |
 | `POST /api/leave-type/list`, `branch/list`, `department/list`, `designation/list`, `role/list`, `permission/list` | `LIVE` — Unpaginated (client paging) | Uniform `.Skip()/.Take()` in `TRACK 2B` |
 | `POST /api/user/list` | `TRACK 2B` | Server `.Skip()/.Take()` from day 1 |
 
@@ -259,13 +259,13 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 | Method | Route | Permission + Ownership | Purpose & Status |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/employee` | `Employee.Create` | Create employee + auto-provision active `UserEntity` + send **Brevo SMTP welcome email** (`WelcomeUserEmail.html` with Employee full name & CSPRNG temp password) + Telegram log -> `{ id }` (`LIVE`) |
-| `PUT` | `/api/employee` | `Employee.Update` + `Self OR Employee.ManageAny` (`PART 1`) | Update employee + nested address/phone while preserving Org FKs -> `{ id }` (`PART 1` fix required for tracking/FK wipeout) |
-| `GET` | `/api/employee/{employeeId}` | `Employee.Get` + `Self OR Employee.ManageAny` (`PART 1`) | Fetch `EmployeeModel` (`LIVE`; Org fields enriched in `TRACK 2A`) |
-| `POST` | `/api/employee/list` | `Employee.List` | Directory search/list -> `{ collection: EmployeeModel[], totalRecords }` (`LIVE`; Org fields + filters + SQL paging in `TRACK 2A`) |
-| `PATCH` | `/api/employee/{employeeId:guid}/status` | `Employee.Update` | Toggle `isActive` + deactivate/revoke linked user login when offboarding (`TRACK 2A`) |
-| `GET` | `/api/employee/manager/{managerId:guid}` | `Employee.List` + `Self OR Employee.ManageAny` | Team roster reporting to `managerId` via Dept/Branch (`TRACK 2A`) |
-| `GET` | `/api/employee/celebrations` | `[Authorize]` | `?days=30` Upcoming Birthdays (no birth year) & Work Anniversaries (`TRACK 2A`) |
-| `POST` | `/api/employee/user-summaries` | `[Authorize]` | `{ userIds: Guid[] }` -> `[{ userId, employeeId, fullName, email }]` batch lookup (`TRACK 2A`) |
+| `PUT` | `/api/employee` | `Employee.Update` + `Self OR Employee.ManageAny` | Update employee (`EmployeeModel` without org fields) + nested address/phone while preserving Org FKs -> `{ id }` (`LIVE`) |
+| `GET` | `/api/employee/{employeeId}` | `Employee.Get` + `Self OR Employee.ManageAny` | Fetch `EmployeeListModel` with Org fields (`LIVE`) |
+| `POST` | `/api/employee/list` | `Employee.List` | Directory search/list (`search`, `departmentId`, `branchId`, `designationId`, `isActive`) -> `{ collection: EmployeeListModel[], totalRecords }` with SQL paging (`LIVE`) |
+| `PATCH` | `/api/employee/{employeeId:guid}/status` | `Employee.Update` | Toggle `isActive` + deactivate/revoke linked user login & refresh tokens when offboarding (`LIVE`) |
+| `GET` | `/api/employee/manager/{managerId:guid}` | `Employee.List` + `Self OR Employee.ManageAny` | Team roster (`EmployeeListModel[]`) reporting to `managerId` via Dept/Branch (`LIVE`) |
+| `GET` | `/api/employee/celebrations` | `[Authorize]` | `?days=30` (`1..60`) Upcoming Birthdays (no birth year) & Work Anniversaries (`LIVE`) |
+| `POST` | `/api/employee/user-summaries` | `[Authorize]` | `{ userIds: Guid[] }` -> `[{ userId, employeeId, fullName, email }]` batch lookup (`LIVE`) |
 
 ### 6.1. `POST /api/employee` & `EmployeeModel`
 
@@ -294,7 +294,7 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 * **Field Limits:** `lastName` 100, `email` 200 (`409 ALREADY_EXISTS` on dupe), `countryCode` 3, `number` 20, `address1`/`address2` 256 (`address2` optional), `city`/`state` 60, `zipCode` 6, `country` 100.
 * **UI Update Caution (`PUT /api/employee`):** Always hydrate from `GET /api/employee/{id}` first and preserve `id`, `addressId`, `address.id`, `phone.id`, `isActive`. *(Do not run `PUT /api/employee` in production until Part-1 `EmployeeRepository.UpdateEmployee` fix lands).*
 
-`EmployeeModel` (`GET /api/employee/{id}` & `list`, with **`TRACK 2A`** fields highlighted):
+`EmployeeListModel` (`GET /api/employee/{id}`, `POST /api/employee/list`, `GET /api/employee/manager/{managerId}` — inherits `EmployeeModel` and adds Org fields; `PUT /api/employee` continues to accept `EmployeeModel`):
 ```json
 {
   "id": "31f29e8c-1ccb-400b-99f8-9d03194ebc23",
@@ -378,14 +378,14 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 
 ### 8.2. Departments (`api/department`)
 
-| Method | Route | Permission (`LIVE` -> `TRACK 2A`) | Request Body | Response & Notes |
+| Method | Route | Permission (`LIVE`) | Request Body | Response & Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/department` | `Department.Create` | `{ name, description, isActive, managerId? }` | `{ id }` |
-| `PUT` | `/api/department` | `Department.Update` | `{ id, name, description?, isActive, managerId }` | `{ id }` *(`managerId` non-nullable until `TRACK 2A` makes it `Guid?`)* |
-| `GET` | `/api/department/{departmentId}` | `[Authorize]` -> `Department.Get` (`TRACK 2A`) | — | `{ id, name, description, isActive, managerId }` |
-| `POST` | `/api/department/list` | `Department.Get` -> `Department.List` (`TRACK 2A`) | `{ search, ...ModelFilterBase }` | `{ collection: DepartmentModel[], totalRecords }` |
-| `POST` | `/api/department/department-employee-list` | `Department.List` -> `Department.Employee-List` (`TRACK 2A`) | `{ departmentId, search, ...ModelFilterBase }` | `{ collection: [{ id, name, email, isActive }], totalRecords }` |
-| `POST` | `/api/department/assign-employee` | `Department.Assign-Employee` | `{ departmentId, employeesId: Guid[] }` | `{ id: departmentId }` *(Property is plural `employeesId`! Track 2A fixes missing `await` on `SaveChanges`)* |
+| `PUT` | `/api/department` | `Department.Update` | `{ id, name, description?, isActive, managerId? }` | `{ id }` *(`managerId` is nullable `Guid?`)* |
+| `GET` | `/api/department/{departmentId}` | `Department.Get` | — | `{ id, name, description, isActive, managerId }` |
+| `POST` | `/api/department/list` | `Department.List` | `{ search, ...ModelFilterBase }` | `{ collection: DepartmentModel[], totalRecords }` |
+| `POST` | `/api/department/department-employee-list` | `Department.Employee-List` | `{ departmentId, search, ...ModelFilterBase }` | `{ collection: [{ id, name, email, isActive }], totalRecords }` |
+| `POST` | `/api/department/assign-employee` | `Department.Assign-Employee` | `{ departmentId, employeesId: Guid[] }` | `{ id: departmentId }` *(Property is plural `employeesId`!)* |
 | `POST` | `/api/department/assign-manager` | `Department.Assign-Manager` | `{ departmentId, managerId }` | `{ id: departmentId }` |
 
 ### 8.3. Designations (`api/designation`)
@@ -438,11 +438,11 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/attendence/clockIn` | `Attendence.ClockIn` + `EnsureSelf` | `LIVE` | `{ employeeId, clockInIP?, clockInDevice? }` -> `200 OK` empty |
 | `POST` | `/api/attendence/clockOut` | `Attendence.ClockOut` + `EnsureSelf` | `LIVE` | `{ employeeId, clockOutIP?, clockOutDevice? }` -> `200 OK` empty |
-| `GET` | `/api/attendence/{employeeId:guid}/today` | `Attendence.ClockIn` + `Self OR Attendance.ManageAny` | `PART 1` | Returns today's `EmployeeAttendanceModel?` (`null` / `200 OK` if none) |
-| `POST` | `/api/attendence/list` | `Attendence.List` + `Self OR Attendance.ManageAny` (`PART 1`) | `LIVE` (`TRACK 2A` range/paging) | Now: `{ employeeId?, date? }` · Track 2A adds `{ fromDate?, toDate?, status?, departmentId?, branchId?, ...ModelFilterBase }` -> `AttendanceListResponse` |
-| `POST` | `/api/attendence/active-employee` | `Attendence.Active-Employee` | `LIVE` (`TRACK 2A` filters) | Now: `{ search, ...ModelFilterBase }` · Track 2A adds `{ date?, departmentId?, branchId?, includeUnclosedPriorDays? }` -> `ActiveEmployeeListResponse` |
-| `GET` | `/api/attendence/{employeeId:guid}/summary` | `Attendence.List` / `ClockIn` + `Self OR Attendance.ManageAny` | `TRACK 2A` | `?year=2026&month=12` -> Monthly KPI summary (`presentDays`, `totalWorkedHours`, `avgHoursPerDay`, `missedClockOuts`, etc.) |
-| `GET` | `/api/attendence/team/{managerId:guid}` | `LeaveRequest.Manager` / `Attendence.List` + `Self OR ManageAny` | `TRACK 2A` | `?date=YYYY-MM-DD` -> Team daily attendance + leave combined status board |
+| `GET` | `/api/attendence/{employeeId:guid}/today` | `Attendence.ClockIn` + `Self OR Attendance.ManageAny` | `LIVE` | Returns today's `EmployeeAttendanceModel[]` ordered ascending by `clockInTime` |
+| `POST` | `/api/attendence/list` | `Attendence.List` + `Self OR Attendance.ManageAny` | `LIVE` | `{ employeeId?, date?, fromDate?, toDate?, status?, departmentId?, branchId?, ...ModelFilterBase }` -> SQL-paginated `AttendanceListResponse` |
+| `POST` | `/api/attendence/active-employee` | `Attendence.Active-Employee` | `LIVE` | `{ search?, date?, departmentId?, branchId?, includeUnclosedPriorDays?, ...ModelFilterBase }` -> SQL-paginated `ActiveEmployeeListResponse` (`date` defaults to today) |
+| `GET` | `/api/attendence/{employeeId:guid}/summary` | `Attendence.List` / `ClockIn` + `Self OR Attendance.ManageAny` | `LIVE` | `?year=2026&month=12` -> `{ year, month, workingDaysInMonth, presentDays, totalWorkedHours, avgHoursPerDay, missedClockOuts, approvedLeaveDays, holidayCount }` |
+| `GET` | `/api/attendence/team/{managerId:guid}` | `LeaveRequest.Manager` / `Attendence.List` + `Self OR ManageAny` | `LIVE` | `?date=YYYY-MM-DD` -> `[{ employeeId, fullName, designationName?, departmentName?, status, clockInTime?, clockOutTime?, workedHours? }]` |
 
 ---
 
@@ -480,7 +480,7 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 | `GET` | `/api/leave-request/{employeeId}/upcoming` | `LeaveRequest.Get` + `Self OR LeaveRequest.ManageAny` | Route `employeeId` | `LIVE` -> `LeaveRequestModel[]` |
 | `GET` | `/api/leave-request/{employeeId}/history` | `LeaveRequest.History` + `Self OR LeaveRequest.ManageAny` | `?year=2026` *(optional)* | `LIVE` -> `LeaveRequestModel[]` |
 | `GET` | `/api/leave-request/manager/{managerId}` | `LeaveRequest.Manager` + `Self OR LeaveRequest.ManageAny` | Route `managerId` | `LIVE` -> `LeaveRequestModel[]` *(reports in managed dept/branch)* |
-| `GET` | `/api/leave-request/on-leave-today` | `[Authorize]` | — | `TRACK 2A` -> Minimal out-of-office directory card (`employeeId`, `employeeName`, `departmentName`, `startDate`, `endDate`, `isHalfDay`) |
+| `GET` | `/api/leave-request/on-leave-today` | `[Authorize]` | — | `LIVE` -> Minimal out-of-office directory card (`employeeId`, `employeeName`, `departmentName`, `branchName`, `startDate`, `endDate`, `isHalfDay`) |
 | `POST` | `/api/leave-request/list` | `LeaveRequest.List` | `{ status?, employeeId?, departmentId?, branchId?, leaveTypeId?, year?, fromDate?, toDate?, search?, sortBy?, sortDirection?, pageNumber, pageSize }` | `LIVE` — Server-paginated & sortable (`startdate`, `status`, `numberofdays`, `appliedAt`) |
 | `PATCH` | `/api/leave-request/{leaveId}/approve` | `LeaveRequest.Approve` + `EnsureCanApproveOrReject` | Route `leaveId` | `LIVE` (+ `PART 1` balance re-check) -> `{ id }` (`Pending -> Approved`, increments `balance.Used`) |
 | `PATCH` | `/api/leave-request/{leaveId}/reject` | `LeaveRequest.Reject` + `EnsureCanApproveOrReject` | `{ rejectionReason? }` | `LIVE` -> `{ id }` (`Pending -> Rejected`) |
@@ -505,13 +505,13 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 
 | Method | Route | Permission + Ownership | Inputs | Status & Actual Response |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/post` | `Post.Create` | `multipart/form-data`: `text?`, `mediaFiles` (`File[]`, **max 3**) | `LIVE` (`PART 1` fixes `UserId` & 0B error; `TRACK 2A` hydrates `postedByName`) -> `200 PostModel` |
-| `GET` | `/api/post/feed` | `Post.View` | Query: `?pageNumber=1&pageSize=20` | `LIVE` (`TRACK 2A` hydrates `postedByName`) -> `200 GetFeedResponse` |
-| `PUT` | `/api/post/{postId:guid}` | `Post.Create` + Author Only | `{ text }` | `TRACK 2A` -> `200 PostModel` |
+| `POST` | `/api/post` | `Post.Create` | `multipart/form-data`: `text?`, `mediaFiles` (`File[]`, **max 3**) | `LIVE` (hydrates `postedByName`) -> `200 PostModel` |
+| `GET` | `/api/post/feed` | `Post.View` | Query: `?pageNumber=1&pageSize=20` | `LIVE` (hydrates `postedByName`) -> `200 GetFeedResponse` |
+| `PUT` | `/api/post/{postId:guid}` | `Post.Create` + Author Only | `{ text }` | `LIVE` -> `200 PostModel` |
 | `POST` | `/api/post/{postId}/like` | `Post.Like` | Empty body | `LIVE` -> `200 { "liked": true \| false }` |
-| `POST` | `/api/post/{postId}/comment` | `Post.Comment` | `{ "text": "Great update!" }` | `LIVE` (`TRACK 2A` hydrates `commentedByName`) -> `200 CommentModel` |
-| `GET` | `/api/post/{postId}/comments` | `Post.View` | Route `postId` | `LIVE` (`TRACK 2A` hydrates `commentedByName`) -> `200 CommentModel[]` |
-| `DELETE` | `/api/post/{postId}/comment/{commentId:guid}` | `Post.Comment` / `Post.Moderate` + Author or Moderator | Route `postId`, `commentId` | `TRACK 2A` -> `204 No Content` |
+| `POST` | `/api/post/{postId}/comment` | `Post.Comment` | `{ "text": "Great update!" }` | `LIVE` (hydrates `commentedByName`) -> `200 CommentModel` |
+| `GET` | `/api/post/{postId}/comments` | `Post.View` | Route `postId` | `LIVE` (hydrates `commentedByName`) -> `200 CommentModel[]` |
+| `DELETE` | `/api/post/{postId}/comment/{commentId:guid}` | `Post.Comment` / `Post.Moderate` + Author or Moderator | Route `postId`, `commentId` | `LIVE` -> `204 No Content` |
 | `DELETE` | `/api/post/{postId}` | `Post.Delete` + Author or `Post.Moderate` | Route `postId` | `LIVE` -> `204 No Content` |
 
 **Feed Media Rules (`MediaService.cs` & `CreatePostCommandHandler.cs`):**
@@ -519,7 +519,7 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 * **Maximum 3 media files per post** (`400 MEDIA_COUNT_EXCEEDED`).
 * **Max 50 MB per file** (`413 MEDIA_SIZE_EXCEEDED`).
 * **Allowed MIME types:** Images (`image/jpeg`, `image/png`, `image/gif`) & Videos (`video/mp4`, `video/quicktime`, `video/webm`) (`415 UNSUPPORTED_MEDIA_TYPE`).
-* **UI Pre-Part-1 Caution:** Client validator must reject `0`-byte files synchronously. Until `TRACK 2A` Consul Service Discovery hydrates `postedByName` & `commentedByName`, UI safely falls back to `"Team Member"` (and optimistically patches current user's name on creation).
+* **Author Hydration:** `MediaService` batches cache-missed `userIds` to `POST /api/employee/user-summaries` via `EmployeeService:BaseUrl` + `IMemoryCache` (10-min sliding / 30-min absolute TTL) to populate `postedByName` & `commentedByName`.
 
 **`GetFeedResponse` Shape:**
 ```json

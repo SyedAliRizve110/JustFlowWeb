@@ -76,3 +76,10 @@ export async function listDesignationsApi(params = { pageNumber: 1, pageSize: 10
   const { data } = await employeeHttp.post('/api/designation/list', params);
   return data?.collection || [];
 }
+
+export async function getCelebrationsApi(days = 30) {
+  const { data } = await employeeHttp.get('/api/employee/celebrations', {
+    params: { days },
+  });
+  return Array.isArray(data) ? data : [];
+}

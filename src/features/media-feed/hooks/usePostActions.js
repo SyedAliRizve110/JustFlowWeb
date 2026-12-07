@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addCommentApi,
   createPostApi,
+  deleteCommentApi,
   deletePostApi,
   toggleLikeApi,
+  updatePostApi,
 } from '@/features/media-feed/api/media.api';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { queryKeys } from '@/shared/lib/queryKeys';
@@ -104,6 +106,49 @@ export function usePostActions(pageSize = 10) {
     },
   });
 
+  const deleteCommentMutation = useMutation({
+    mutationFn: deleteCommentApi,
+    onSuccess: (_res, { postId, commentId }) => {
+      queryClient.setQueryData(queryKeys.media.comments(postId), (old) =>
+        Array.isArray(old) ? old.filter((c) => c.id !== commentId) : old
+      );
+      queryClient.setQueryData(feedKey, (old) => {
+        if (!old?.pages) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            posts: (page.posts || []).map((post) =>
+              post.id === postId
+                ? { ...post, commentCount: Math.max(0, (post.commentCount || 0) - 1) }
+                : post
+            ),
+          })),
+        };
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.media.comments(postId) });
+    },
+  });
+
+  const updatePostMutation = useMutation({
+    mutationFn: updatePostApi,
+    onSuccess: (updatedPost) => {
+      queryClient.setQueryData(feedKey, (old) => {
+        if (!old?.pages) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            posts: (page.posts || []).map((post) =>
+              post.id === updatedPost.id ? { ...post, ...updatedPost } : post
+            ),
+          })),
+        };
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.media.all });
+    },
+  });
+
   const deletePostMutation = useMutation({
     mutationFn: deletePostApi,
     onSuccess: (_res, postId) => {
@@ -124,12 +169,16 @@ export function usePostActions(pageSize = 10) {
   return {
     createPost: createPostMutation.mutateAsync,
     isCreatingPost: createPostMutation.isPending,
+    updatePost: updatePostMutation.mutateAsync,
+    isUpdatingPost: updatePostMutation.isPending,
     toggleLike: (postId) => {
       if (!pendingLikes.has(postId)) likeMutation.mutate(postId);
     },
     isPostLiking: (postId) => pendingLikes.has(postId),
     addComment: addCommentMutation.mutateAsync,
     isAddingComment: addCommentMutation.isPending,
+    deleteComment: deleteCommentMutation.mutateAsync,
+    isDeletingComment: deleteCommentMutation.isPending,
     deletePost: deletePostMutation.mutateAsync,
     isDeletingPost: deletePostMutation.isPending,
   };

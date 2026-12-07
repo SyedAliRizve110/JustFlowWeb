@@ -35,6 +35,16 @@ export async function addCommentApi({ postId, text }) {
   return data;
 }
 
+export async function updatePostApi({ postId, text }) {
+  const { data } = await mediaHttp.put(`/api/post/${postId}`, { text });
+  return data;
+}
+
+export async function deleteCommentApi({ postId, commentId }) {
+  await mediaHttp.delete(`/api/post/${postId}/comment/${commentId}`);
+  return null;
+}
+
 export async function deletePostApi(postId) {
   await mediaHttp.delete(`/api/post/${postId}`);
   return null;

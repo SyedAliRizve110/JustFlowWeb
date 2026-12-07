@@ -53,3 +53,8 @@ export async function cancelLeaveRequestApi(leaveId) {
   const { data } = await employeeHttp.patch(`/api/leave-request/${leaveId}/cancel`);
   return data;
 }
+
+export async function getOnLeaveTodayApi() {
+  const { data } = await employeeHttp.get('/api/leave-request/on-leave-today');
+  return Array.isArray(data) ? data : [];
+}

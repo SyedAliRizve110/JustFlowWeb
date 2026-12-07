@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Send } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { getCommentsApi } from '@/features/media-feed/api/media.api';
 import { useAuth } from '@/shared/auth/AuthContext';
+import { canModerateOrOwnItem } from '@/shared/auth/ownership';
 import { formatUtcIsoDateTime } from '@/shared/lib/dateUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, SkeletonLine } from '@/shared/ui';
 
-export function CommentSection({ postId, onAddComment, isAdding }) {
+export function CommentSection({
+  postId,
+  onAddComment,
+  isAdding,
+  onDeleteComment,
+  isDeletingComment,
+}) {
   const { user, hasPermission } = useAuth();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -44,25 +51,46 @@ export function CommentSection({ postId, onAddComment, isAdding }) {
         <p className="text-xs text-slate-400">No comments yet. Start the conversation!</p>
       ) : (
         <ul className="space-y-2.5">
-          {comments.map((comment) => (
-            <li key={comment.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-900">
-                  {comment.commentedByName ||
-                    (comment.userId &&
-                    user?.userId &&
-                    String(comment.userId).toLowerCase() === String(user.userId).toLowerCase()
-                      ? user.fullName
-                      : '') ||
-                    'Team Member'}
-                </span>
-                <span className="tabular-nums text-[11px] text-slate-400">
-                  {formatUtcIsoDateTime(comment.createdAt)}
-                </span>
-              </div>
-              <p className="mt-1 whitespace-pre-wrap text-slate-700">{comment.text}</p>
-            </li>
-          ))}
+          {comments.map((comment) => {
+            const isOwnComment =
+              Boolean(comment.userId && user?.userId) &&
+              String(comment.userId).toLowerCase() === String(user.userId).toLowerCase();
+            const canDeleteThisComment =
+              Boolean(onDeleteComment) &&
+              (hasPermission(PERMISSIONS.POST_COMMENT) || hasPermission(PERMISSIONS.POST_MODERATE)) &&
+              canModerateOrOwnItem({
+                authorUserId: comment.userId,
+                currentUserId: user?.userId,
+                hasPermission,
+              });
+
+            return (
+              <li key={comment.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">
+                    {comment.commentedByName || (isOwnComment ? user?.fullName : '') || 'Unknown'}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums text-[11px] text-slate-400">
+                      {formatUtcIsoDateTime(comment.createdAt)}
+                    </span>
+                    {canDeleteThisComment && (
+                      <button
+                        type="button"
+                        aria-label="Delete comment"
+                        disabled={isDeletingComment}
+                        onClick={() => onDeleteComment({ postId, commentId: comment.id })}
+                        className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-slate-700">{comment.text}</p>
+              </li>
+            );
+          })}
         </ul>
       )}
 

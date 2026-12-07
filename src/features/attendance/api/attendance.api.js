@@ -30,10 +30,38 @@ export async function clockOutApi({ employeeId, clockOutIP = null, clockOutDevic
   return null;
 }
 
-export async function getAttendanceListApi({ employeeId = null, date = null } = {}) {
+export async function getAttendanceListApi({
+  employeeId = null,
+  date = null,
+  fromDate = null,
+  toDate = null,
+  status = null,
+  departmentId = null,
+  branchId = null,
+  sortBy = '',
+  sortDirection = 2,
+  pageNumber = 1,
+  pageSize = 60,
+} = {}) {
   const { data } = await employeeHttp.post('/api/attendence/list', {
     employeeId,
     date,
+    fromDate,
+    toDate,
+    status,
+    departmentId,
+    branchId,
+    sortBy,
+    sortDirection,
+    pageNumber,
+    pageSize,
+  });
+  return data;
+}
+
+export async function getAttendanceSummaryApi(employeeId, year, month) {
+  const { data } = await employeeHttp.get(`/api/attendence/${employeeId}/summary`, {
+    params: { year, month },
   });
   return data;
 }

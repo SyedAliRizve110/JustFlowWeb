@@ -26,10 +26,14 @@ export function MediaFeedList() {
   const {
     createPost,
     isCreatingPost,
+    updatePost,
+    isUpdatingPost,
     toggleLike,
     isPostLiking,
     addComment,
     isAddingComment,
+    deleteComment,
+    isDeletingComment,
     deletePost,
     isDeletingPost,
   } = usePostActions(FEED_PAGE_SIZE);
@@ -64,8 +68,12 @@ export function MediaFeedList() {
                 post={post}
                 onToggleLike={toggleLike}
                 isLiking={isPostLiking(post.id)}
+                onUpdatePost={updatePost}
+                isUpdating={isUpdatingPost}
                 onAddComment={addComment}
                 isAddingComment={isAddingComment}
+                onDeleteComment={deleteComment}
+                isDeletingComment={isDeletingComment}
                 onDeletePost={deletePost}
                 isDeleting={isDeletingPost}
               />

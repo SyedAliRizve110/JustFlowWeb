@@ -9,7 +9,12 @@ function optimizeCloudinaryUrl(url) {
   return url.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_900,c_limit/');
 }
 
-export function ResilientMedia({ item, className = 'max-h-[340px] w-full' }) {
+export function ResilientMedia({
+  item,
+  className = 'max-h-[340px] w-full',
+  fit = 'cover',
+  onClick = null,
+}) {
   const [hasError, setHasError] = useState(false);
 
   if (hasError || !item?.url) {
@@ -30,18 +35,22 @@ export function ResilientMedia({ item, className = 'max-h-[340px] w-full' }) {
         controls
         preload="metadata"
         onError={() => setHasError(true)}
-        className={`rounded-lg border border-hairline bg-slate-900 object-cover ${className}`}
+        className={`rounded-lg border border-hairline bg-slate-900 object-contain ${className}`}
       />
     );
   }
+
+  const fitClass = fit === 'contain' ? 'object-contain bg-slate-100/80' : 'object-cover bg-slate-50';
+  const interactiveClass = onClick ? 'cursor-zoom-in transition-opacity hover:opacity-95' : '';
 
   return (
     <img
       src={optimizeCloudinaryUrl(item.url)}
       alt="Post attachment"
       loading="lazy"
+      onClick={onClick}
       onError={() => setHasError(true)}
-      className={`rounded-lg border border-hairline bg-slate-50 object-cover ${className}`}
+      className={`rounded-lg border border-hairline ${fitClass} ${interactiveClass} ${className}`}
     />
   );
 }

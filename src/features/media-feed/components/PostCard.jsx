@@ -1,30 +1,38 @@
 import { useState } from 'react';
-import { Heart, MessageSquare, Trash2 } from 'lucide-react';
+import { Heart, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { CommentSection } from '@/features/media-feed/components/CommentSection';
+import { MediaLightbox } from '@/features/media-feed/components/MediaLightbox';
 import { ResilientMedia } from '@/features/media-feed/components/ResilientMedia';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { canModerateOrOwnItem } from '@/shared/auth/ownership';
 import { formatUtcIsoDateTime } from '@/shared/lib/dateUtils';
-import { Card, CardContent, ConfirmDialog } from '@/shared/ui';
+import { Button, Card, CardContent, ConfirmDialog } from '@/shared/ui';
 
 export function PostCard({
   post,
   onToggleLike,
   isLiking,
+  onUpdatePost,
+  isUpdating,
   onAddComment,
   isAddingComment,
+  onDeleteComment,
+  isDeletingComment,
   onDeletePost,
   isDeleting,
 }) {
   const { user, hasPermission } = useAuth();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(post.text || '');
 
   const isOwnPost =
     Boolean(post.userId && user?.userId) &&
     String(post.userId).toLowerCase() === String(user.userId).toLowerCase();
-  const authorName = post.postedByName || (isOwnPost ? user.fullName : '') || 'Team Member';
+  const authorName = post.postedByName || (isOwnPost ? user?.fullName : '') || 'Unknown';
   const initials = authorName
     .split(' ')
     .filter(Boolean)
@@ -33,6 +41,7 @@ export function PostCard({
     .join('');
 
   const canLike = hasPermission(PERMISSIONS.POST_LIKE);
+  const canEdit = isOwnPost && hasPermission(PERMISSIONS.POST_CREATE);
   const canDelete =
     hasPermission(PERMISSIONS.POST_DELETE) &&
     canModerateOrOwnItem({
@@ -47,6 +56,13 @@ export function PostCard({
   const handleConfirmDelete = async () => {
     await onDeletePost(post.id);
     setConfirmDeleteOpen(false);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!onUpdatePost) return;
+    await onUpdatePost({ postId: post.id, text: editText.trim() });
+    setEditing(false);
   };
 
   return (
@@ -65,34 +81,78 @@ export function PostCard({
             </div>
           </div>
 
-          {canDelete && (
-            <button
-              type="button"
-              aria-label="Delete post"
-              onClick={() => setConfirmDeleteOpen(true)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
+          <div className="flex items-center gap-1">
+            {canEdit && (
+              <button
+                type="button"
+                aria-label="Edit post"
+                onClick={() => {
+                  setEditText(post.text || '');
+                  setEditing((prev) => !prev);
+                }}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-aqua-50 hover:text-aqua-700"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                aria-label="Delete post"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
 
-        {post.text && (
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-            {post.text}
-          </p>
+        {editing ? (
+          <form onSubmit={handleSaveEdit} className="mt-3 space-y-2">
+            <textarea
+              rows={3}
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-sm text-slate-900 focus:border-aqua-600 focus:outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" isLoading={isUpdating}>
+                Save
+              </Button>
+            </div>
+          </form>
+        ) : (
+          post.text && (
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+              {post.text}
+            </p>
+          )
         )}
 
         {mediaCount === 1 && (
           <div className="mt-3">
-            <ResilientMedia item={mediaItems[0]} className="max-h-[340px] w-full" />
+            <ResilientMedia
+              item={mediaItems[0]}
+              fit="contain"
+              className="max-h-[420px] w-full"
+              onClick={() => setLightboxIndex(0)}
+            />
           </div>
         )}
 
         {mediaCount === 2 && (
           <div className="mt-3 grid grid-cols-2 gap-1.5">
-            {mediaItems.map((item) => (
-              <ResilientMedia key={item.id} item={item} className="h-52 w-full sm:h-60" />
+            {mediaItems.map((item, idx) => (
+              <ResilientMedia
+                key={item.id}
+                item={item}
+                className="h-52 w-full sm:h-60"
+                onClick={() => setLightboxIndex(idx)}
+              />
             ))}
           </div>
         )}
@@ -102,9 +162,18 @@ export function PostCard({
             <ResilientMedia
               item={mediaItems[0]}
               className="row-span-2 h-full w-full"
+              onClick={() => setLightboxIndex(0)}
             />
-            <ResilientMedia item={mediaItems[1]} className="h-full w-full" />
-            <ResilientMedia item={mediaItems[2]} className="h-full w-full" />
+            <ResilientMedia
+              item={mediaItems[1]}
+              className="h-full w-full"
+              onClick={() => setLightboxIndex(1)}
+            />
+            <ResilientMedia
+              item={mediaItems[2]}
+              className="h-full w-full"
+              onClick={() => setLightboxIndex(2)}
+            />
           </div>
         )}
 
@@ -144,6 +213,8 @@ export function PostCard({
             postId={post.id}
             onAddComment={onAddComment}
             isAdding={isAddingComment}
+            onDeleteComment={onDeleteComment}
+            isDeletingComment={isDeletingComment}
           />
         )}
       </CardContent>
@@ -156,6 +227,13 @@ export function PostCard({
         confirmLabel="Delete Post"
         isPending={isDeleting}
         onConfirm={handleConfirmDelete}
+      />
+
+      <MediaLightbox
+        items={mediaItems}
+        activeIndex={lightboxIndex}
+        onChangeIndex={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
       />
     </Card>
   );
