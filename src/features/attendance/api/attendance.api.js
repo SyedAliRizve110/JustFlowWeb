@@ -65,3 +65,35 @@ export async function getAttendanceSummaryApi(employeeId, year, month) {
   });
   return data;
 }
+
+export async function getTeamAttendanceApi(managerId, date = null) {
+  const { data } = await employeeHttp.get(`/api/attendence/team/${managerId}`, {
+    params: date ? { date } : undefined,
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getActiveEmployeesApi({
+  search = '',
+  date = null,
+  departmentId = null,
+  branchId = null,
+  includeUnclosedPriorDays = false,
+  sortBy = '',
+  sortDirection = 1,
+  pageNumber = 1,
+  pageSize = 50,
+} = {}) {
+  const { data } = await employeeHttp.post('/api/attendence/active-employee', {
+    search,
+    date,
+    departmentId,
+    branchId,
+    includeUnclosedPriorDays,
+    sortBy,
+    sortDirection,
+    pageNumber,
+    pageSize,
+  });
+  return data;
+}

@@ -13,22 +13,29 @@ export function Sidebar({ collapsed, onToggleCollapse }) {
         collapsed ? 'w-[72px]' : 'w-60'
       }`}
     >
-      <div className="flex h-14 items-center justify-between border-b border-hairline px-3.5">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-aqua-600 text-xs font-bold text-white">
-            JF
-          </div>
-          {!collapsed && (
+      <div
+        className={`flex h-14 items-center border-b border-hairline ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-3.5'
+        }`}
+      >
+        {!collapsed && (
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-aqua-600 text-xs font-bold text-white">
+              JF
+            </div>
             <span className="truncate text-base font-semibold tracking-tight text-slate-900">
               JustFlow
             </span>
-          )}
-        </div>
+          </div>
+        )}
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className={`rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 ${
+            collapsed ? 'flex h-9 w-9 items-center justify-center bg-aqua-50/70 text-aqua-700' : ''
+          }`}
         >
           {collapsed ? (
             <PanelLeftOpen className="h-4 w-4" />

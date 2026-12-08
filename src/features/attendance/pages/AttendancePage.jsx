@@ -7,6 +7,7 @@ import { AttendanceStatsCard } from '@/features/attendance/components/Attendance
 import { AttendanceSummaryBar } from '@/features/attendance/components/AttendanceSummaryBar';
 import { AttendanceTimingsCard } from '@/features/attendance/components/AttendanceTimingsCard';
 import { AttendanceVisualLogs } from '@/features/attendance/components/AttendanceVisualLogs';
+import { DailyWorkTargetCard } from '@/features/attendance/components/DailyWorkTargetCard';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
 import { TodayAttendanceWidget } from '@/features/home/components/TodayAttendanceWidget';
 import { useAuth } from '@/shared/auth/AuthContext';
@@ -108,6 +109,8 @@ export function AttendancePage() {
         <AttendanceTimingsCard todaySessions={todaySessions} />
         <TodayAttendanceWidget />
       </div>
+
+      {canList && <DailyWorkTargetCard rows={rows} todaySessions={todaySessions} />}
 
       {canList && (
         <>

@@ -118,4 +118,7 @@ export const PERMISSIONS = Object.freeze({
   DOCUMENT_UPLOAD: 'Document.Upload',
   DOCUMENT_GET: 'Document.Get',
   DOCUMENT_DELETE: 'Document.Delete',
+
+  // Profile Picture
+  PROFILE_PICTURE_UPLOAD: 'ProfilePicture.Upload',
 });

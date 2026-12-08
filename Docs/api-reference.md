@@ -144,8 +144,8 @@ All handled exceptions in **both** services serialize `ErrorResponse` in camelCa
 | `GET /api/post/feed` | `LIVE` — Server `.Skip()/.Take()` (`createdAt desc`) | Author names hydrated (`LIVE`) |
 | `POST /api/employee/list` & `POST /api/attendence/list` | `LIVE` — Server filters + `.Skip()/.Take()` | — |
 | `POST /api/attendence/active-employee` | `LIVE` — Date + Org filters + `.Skip()/.Take()` | — |
-| `POST /api/leave-type/list`, `branch/list`, `department/list`, `designation/list`, `role/list`, `permission/list` | `LIVE` — Unpaginated (client paging) | Uniform `.Skip()/.Take()` in `TRACK 2B` |
-| `POST /api/user/list` | `TRACK 2B` | Server `.Skip()/.Take()` from day 1 |
+| `POST /api/leave-type/list`, `branch/list`, `department/list`, `designation/list`, `role/list`, `permission/list` | `LIVE` — Server `.Skip()/.Take()` + `CountAsync()` | Synced in Track 2B |
+| `POST /api/user/list` | `LIVE` | Server `.Skip()/.Take()` (`TRACK 2B`) |
 
 ---
 
@@ -410,16 +410,16 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 | `POST` | `/api/permission` | `Permission.Create` | `LIVE` | `{ name, description, isActive }` -> `{ id }` |
 | `POST` | `/api/permission/list` | `Permission.List` | `LIVE` | `{ search, ...ModelFilterBase }` -> `{ collection: PermissionResponseModel[], totalRecords }` *(only `isActive == true`)* |
 | `POST` | `/api/role` | `Role.Create` | `LIVE` | `{ name, description }` -> `{ id }` |
-| `PUT` | `/api/role` | `Role.Update` | `TRACK 2B` fix | `{ id, name, description, isActive }` -> `{ id }` *(Pre-Track-2B EF tracking bug in `RoleRepository.UpdateAsync`)* |
-| `GET` | `/api/role/{roleId}` | `Role.Get` | `LIVE` / `TRACK 2B` | Currently `{ id, name, description, isActive }`; **`TRACK 2B`** adds `permissions: PermissionResponseModel[]` |
-| `PUT` | `/api/role/{roleId:guid}/permissions` | `Role.Assign-Permission` | `TRACK 2B` | `{ permissionIds: Guid[] }` -> atomic replace of role permissions -> `{ id: roleId }` |
+| `PUT` | `/api/role` | `Role.Update` | `LIVE` | `{ id, name, description, isActive }` -> `{ id }` |
+| `GET` | `/api/role/{roleId}` | `Role.Get` | `LIVE` | `{ id, name, description, isActive, permissions: PermissionResponseModel[] }` |
+| `PUT` | `/api/role/{roleId:guid}/permissions` | `Role.Assign-Permission` | `LIVE` | `{ permissionIds: Guid[] }` -> atomic replace of role permissions -> `{ id: roleId }` |
 | `POST` | `/api/role/list` | `Role.List` | `LIVE` | `{ search, isActive, ...ModelFilterBase }` -> `{ collection: RoleResponseModel[], totalRecords }` |
-| `POST` | `/api/role/status` | `Role.Status` | `LIVE` / `TRACK 2B` fix | `{ id, isActive }` -> `{ id }` *(Pre-Track-2B bug blocks reactivation if users assigned)* |
+| `POST` | `/api/role/status` | `Role.Status` | `LIVE` | `{ id, isActive }` -> `{ id }` |
 | `POST` | `/api/role/assign-permission` | `Role.Assign-Permission` | `LIVE` | `{ roleId, permissionId: Guid[] }` -> `{ id: roleId }` |
 | `POST` | `/api/role/revoke-permission` | `Role.Revoke-Permission` | `LIVE` | `{ roleId, permissionId: Guid }` -> `{ id: roleId }` |
 | `POST` | `/api/role/assign-user` | `Role.Assign-User` | `LIVE` | `{ roleId, userId }` -> `{ id: roleId }` |
-| `POST` | `/api/user/list` | `User.List` | `TRACK 2B` | `{ search?, roleId?, isActive?, ...ModelFilterBase }` -> paginated `UserListResponse` |
-| `PATCH` | `/api/user/{userId:guid}/status` | `User.Status` | `TRACK 2B` | `{ isActive: bool }` -> `{ id: userId }` *(revokes refresh tokens on disable; Admin protected)* |
+| `POST` | `/api/user/list` | `User.List` | `LIVE` | `{ search?, roleId?, isActive?, ...ModelFilterBase }` -> paginated `UserListResponse` |
+| `PATCH` | `/api/user/{userId:guid}/status` | `User.Status` | `LIVE` | `{ isActive: bool }` -> `{ id: userId }` *(revokes refresh tokens on disable; Admin protected)* |
 
 ---
 
@@ -494,6 +494,7 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 | `PUT` | `/api/holiday` | `Holiday.Update` | `{ id, name, date: "YYYY-MM-DD" }` | `{ id }` *(rejects past holidays & past target dates)* |
 | `DELETE` | `/api/holiday/{id:guid}` | `Holiday.Delete` | — | `true` *(rejects deleting past holidays)* |
 | `POST` | `/api/holiday/list` | `Holiday.List` | `{ year?, search?, ...ModelFilterBase }` | Server-paginated `{ collection: [{ id, name, date }], totalRecords }` (`date asc`) |
+| `POST` | `/api/holiday/initialize` | `Holiday.Create` | `{ year? }` *(or empty for current year)* | `HolidayDto[]` *(copies prior year `isRecurring == true` holidays once per year; `409` if already initialized)* |
 
 ---
 
@@ -565,6 +566,16 @@ Permissions follow a 3-level class inheritance chain so both services share medi
 * **Max 10 MB** (`10,485,760` bytes), non-empty (`> 0 B`).
 * **Allowed MIME types:** `application/pdf`, `image/jpeg`, `image/png`, `application/msword`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
 * **`documentType` strings:** `AadharCard`, `PanCard`, `Resume`, `OfferLetter`, `EducationCertificate`, `ExperienceLetter`, `BankProof`, `PaySlip`, `Other`.
+
+### 12.3. Employee Profile Picture (`api/employee/{employeeId:guid}/profile-picture`) — `LIVE`
+
+* **Ownership (`ProfilePictureController`):** Upload/Delete require `employeeId == JWT.EmployeeId` OR `Document.Manage` (`403 FORBIDDEN` otherwise). `GET` is available to any authenticated user (`[Authorize]`).
+
+| Method | Route | Permission + Ownership | Inputs | Response |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/employee/{employeeId:guid}/profile-picture` | `ProfilePicture.Upload` + `Self OR Document.Manage` | `multipart/form-data`: `file` (`image/jpeg`, `image/png`, `image/webp`, `<= 2 MB`) | `ProfilePictureResponse` (`{ id, employeeId, userId, url, fileSizeBytes }`) |
+| `GET` | `/api/employee/{employeeId:guid}/profile-picture` | Authenticated (`[Authorize]`) | Route `employeeId` | `ProfilePictureResponse` (`404` if none) |
+| `DELETE` | `/api/employee/{employeeId:guid}/profile-picture` | `ProfilePicture.Upload` + `Self OR Document.Manage` | Route `employeeId` | `204 No Content` |
 
 ---
 

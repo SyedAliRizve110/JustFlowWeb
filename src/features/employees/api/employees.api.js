@@ -62,18 +62,39 @@ export async function updateEmployeeWorkHistoryApi(item) {
   return data;
 }
 
-export async function listBranchesApi(params = { pageNumber: 1, pageSize: 100 }) {
-  const { data } = await employeeHttp.post('/api/branch/list', params);
+export async function listBranchesApi(params = {}) {
+  const { data } = await employeeHttp.post('/api/branch/list', {
+    search: '',
+    sortBy: '',
+    sortDirection: 1,
+    pageNumber: 1,
+    pageSize: 100,
+    ...params,
+  });
   return data?.collection || [];
 }
 
-export async function listDepartmentsApi(params = { pageNumber: 1, pageSize: 100 }) {
-  const { data } = await employeeHttp.post('/api/department/list', params);
+export async function listDepartmentsApi(params = {}) {
+  const { data } = await employeeHttp.post('/api/department/list', {
+    search: '',
+    sortBy: '',
+    sortDirection: 1,
+    pageNumber: 1,
+    pageSize: 100,
+    ...params,
+  });
   return data?.collection || [];
 }
 
-export async function listDesignationsApi(params = { pageNumber: 1, pageSize: 100 }) {
-  const { data } = await employeeHttp.post('/api/designation/list', params);
+export async function listDesignationsApi(params = {}) {
+  const { data } = await employeeHttp.post('/api/designation/list', {
+    search: '',
+    sortBy: '',
+    sortDirection: 1,
+    pageNumber: 1,
+    pageSize: 100,
+    ...params,
+  });
   return data?.collection || [];
 }
 
@@ -82,4 +103,44 @@ export async function getCelebrationsApi(days = 30) {
     params: { days },
   });
   return Array.isArray(data) ? data : [];
+}
+
+export async function getEmployeesByManagerApi(managerId) {
+  const { data } = await employeeHttp.get(`/api/employee/manager/${managerId}`);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function listEmployeesApi({
+  search = '',
+  departmentId = null,
+  branchId = null,
+  designationId = null,
+  isActive = null,
+  sortBy = '',
+  sortDirection = 1,
+  pageNumber = 1,
+  pageSize = 15,
+} = {}) {
+  const { data } = await employeeHttp.post('/api/employee/list', {
+    search,
+    departmentId,
+    branchId,
+    designationId,
+    isActive,
+    sortBy,
+    sortDirection,
+    pageNumber,
+    pageSize,
+  });
+  return data;
+}
+
+export async function createEmployeeApi(payload) {
+  const { data } = await employeeHttp.post('/api/employee', payload);
+  return data;
+}
+
+export async function updateEmployeeStatusApi({ employeeId, isActive }) {
+  await employeeHttp.patch(`/api/employee/${employeeId}/status`, { isActive });
+  return { employeeId, isActive };
 }

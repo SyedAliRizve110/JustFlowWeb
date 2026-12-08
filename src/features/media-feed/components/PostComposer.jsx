@@ -144,7 +144,7 @@ export function PostComposer({ onCreatePost, isPending }) {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <ImagePlus className="h-4 w-4 text-aqua-600" />
-                Photo / Video ({files.length}/{MAX_POST_FILES})
+                Photo / Video
               </Button>
               <EmojiPickerButton onSelect={handleInsertEmoji} disabled={isPending} />
             </div>

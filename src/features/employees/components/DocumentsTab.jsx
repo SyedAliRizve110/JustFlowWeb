@@ -17,6 +17,8 @@ export function DocumentsTab({ employeeId, canUpload, canDelete, canVerify }) {
   const [docError, setDocError] = useState('');
   const [downloadingId, setDownloadingId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [verifyTarget, setVerifyTarget] = useState(null);
+  const verifiedCount = docs.filter((d) => d.isVerified).length;
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -71,7 +73,17 @@ export function DocumentsTab({ employeeId, canUpload, canDelete, canVerify }) {
   return (
     <>
       <Card>
-        <CardHeader title="Document Vault" subtitle="PDF, JPG, PNG, DOC, DOCX · Max 10 MB" />
+        <CardHeader
+          title="Document Vault"
+          subtitle="PDF, JPG, PNG, DOC, DOCX · Max 10 MB"
+          action={
+            docs.length > 0 ? (
+              <StatusBadge variant={verifiedCount === docs.length ? 'success' : 'info'}>
+                {verifiedCount} / {docs.length} Verified
+              </StatusBadge>
+            ) : null
+          }
+        />
         <CardContent className="space-y-4">
           {(docError || isError) && (
             <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -136,8 +148,8 @@ export function DocumentsTab({ employeeId, canUpload, canDelete, canVerify }) {
                       <Download className="h-3.5 w-3.5" /> Download
                     </Button>
                     {canVerify && !doc.isVerified && (
-                      <Button size="sm" variant="ghost" isLoading={verifyMutation.isPending} onClick={() => verifyMutation.mutate(doc.id)}>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Verify
+                      <Button size="sm" variant="secondary" onClick={() => setVerifyTarget(doc)}>
+                        <CheckCircle2 className="mr-1 h-3.5 w-3.5 text-emerald-600" /> Verify
                       </Button>
                     )}
                     {canDelete && (
@@ -152,6 +164,25 @@ export function DocumentsTab({ employeeId, canUpload, canDelete, canVerify }) {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(verifyTarget)}
+        onOpenChange={(open) => !open && setVerifyTarget(null)}
+        title="Verify Document"
+        description={`Mark "${verifyTarget?.fileName || verifyTarget?.documentType}" as verified?`}
+        confirmLabel="Verify"
+        confirmVariant="primary"
+        isPending={verifyMutation.isPending}
+        onConfirm={() => {
+          verifyMutation.mutate(verifyTarget.id, {
+            onSuccess: () => setVerifyTarget(null),
+            onError: (err) => {
+              setDocError(err?.message || 'Unable to verify document.');
+              setVerifyTarget(null);
+            },
+          });
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

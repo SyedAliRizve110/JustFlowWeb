@@ -64,3 +64,19 @@ export const DOCUMENT_TYPE_OPTIONS = Object.freeze([
   { value: DocumentType.PaySlip, label: 'Pay Slip' },
   { value: DocumentType.Other, label: 'Other' },
 ]);
+
+export const HolidayType = Object.freeze({
+  Public: 1,
+  Company: 2,
+  Cultural: 3,
+  Celebration: 4,
+  Other: 5,
+});
+
+export const HOLIDAY_TYPE_OPTIONS = Object.freeze([
+  { value: HolidayType.Public, label: 'Public Holiday' },
+  { value: HolidayType.Company, label: 'Company Holiday' },
+  { value: HolidayType.Cultural, label: 'Cultural' },
+  { value: HolidayType.Celebration, label: 'Celebration' },
+  { value: HolidayType.Other, label: 'Other' },
+]);

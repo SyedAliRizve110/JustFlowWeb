@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Heart, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Heart, Link2, MessageSquare, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { CommentSection } from '@/features/media-feed/components/CommentSection';
 import { MediaLightbox } from '@/features/media-feed/components/MediaLightbox';
@@ -7,7 +8,7 @@ import { ResilientMedia } from '@/features/media-feed/components/ResilientMedia'
 import { useAuth } from '@/shared/auth/AuthContext';
 import { canModerateOrOwnItem } from '@/shared/auth/ownership';
 import { formatUtcIsoDateTime } from '@/shared/lib/dateUtils';
-import { Button, Card, CardContent, ConfirmDialog } from '@/shared/ui';
+import { Button, Card, CardContent, ConfirmDialog, EmployeeAvatar } from '@/shared/ui';
 
 export function PostCard({
   post,
@@ -28,17 +29,14 @@ export function PostCard({
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(post.text || '');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const isOwnPost =
     Boolean(post.userId && user?.userId) &&
     String(post.userId).toLowerCase() === String(user.userId).toLowerCase();
   const authorName = post.postedByName || (isOwnPost ? user?.fullName : '') || 'Unknown';
-  const initials = authorName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
+  const authorEmployeeId = post.employeeId || (isOwnPost ? user?.employeeId : null);
 
   const canLike = hasPermission(PERMISSIONS.POST_LIKE);
   const canEdit = isOwnPost && hasPermission(PERMISSIONS.POST_CREATE);
@@ -65,45 +63,104 @@ export function PostCard({
     setEditing(false);
   };
 
+  const handleCopyLink = async () => {
+    const shareUrl = `${window.location.origin}/?post=${post.id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+    setMenuOpen(false);
+  };
+
   return (
     <Card>
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-aqua-50 text-xs font-semibold text-aqua-700">
-              {initials || 'TM'}
-            </div>
+            {authorEmployeeId ? (
+              <Link to={`/employees/${authorEmployeeId}`} className="shrink-0">
+                <EmployeeAvatar employeeId={authorEmployeeId} name={authorName} size="md" fallback="TM" />
+              </Link>
+            ) : (
+              <EmployeeAvatar employeeId={null} name={authorName} size="md" fallback="TM" />
+            )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900">{authorName}</p>
+              {authorEmployeeId ? (
+                <Link
+                  to={`/employees/${authorEmployeeId}`}
+                  className="block truncate text-sm font-semibold text-slate-900 hover:text-aqua-700 hover:underline"
+                >
+                  {authorName}
+                </Link>
+              ) : (
+                <p className="truncate text-sm font-semibold text-slate-900">{authorName}</p>
+              )}
               <p className="tabular-nums text-[11px] text-slate-400">
                 {formatUtcIsoDateTime(post.createdAt)}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            {canEdit && (
-              <button
-                type="button"
-                aria-label="Edit post"
-                onClick={() => {
-                  setEditText(post.text || '');
-                  setEditing((prev) => !prev);
-                }}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-aqua-50 hover:text-aqua-700"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                aria-label="Delete post"
-                onClick={() => setConfirmDeleteOpen(true)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Post options"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-hairline bg-surface p-1.5 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Link2 className="h-3.5 w-3.5 text-slate-500" />
+                    )}
+                    {copied ? 'Link copied!' : 'Copy link to post'}
+                  </button>
+
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setEditText(post.text || '');
+                        setEditing(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                      Edit post
+                    </button>
+                  )}
+
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmDeleteOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete post
+                    </button>
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>

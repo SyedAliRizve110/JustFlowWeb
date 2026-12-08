@@ -27,7 +27,8 @@ export function WorkHistoryTab({ employeeId, canCreate, canEdit }) {
   const [errorMsg, setErrorMsg] = useState('');
 
   const canListBranches = hasPermission(PERMISSIONS.BRANCH_LIST);
-  const canListDepts = hasPermission(PERMISSIONS.DEPARTMENT_GET);
+  const canListDepts =
+    hasPermission(PERMISSIONS.DEPARTMENT_LIST) || hasPermission(PERMISSIONS.DEPARTMENT_GET);
   const canListDesigs = hasPermission(PERMISSIONS.DESIGNATION_LIST);
 
   const { data: branches = [] } = useQuery({

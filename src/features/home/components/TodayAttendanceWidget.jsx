@@ -1,16 +1,44 @@
+import dayjs from 'dayjs';
+import { useState } from 'react';
 import { Clock, LogIn, LogOut } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { useAttendanceActions } from '@/features/attendance/hooks/useAttendanceActions';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { useClockTimer } from '@/shared/hooks/useClockTimer';
-import { formatAttendanceTime, isWeekend, toISODate } from '@/shared/lib/dateUtils';
+import {
+  formatAttendanceTime,
+  isWeekend,
+  parseUtcAttendanceTimestamp,
+  toISODate,
+} from '@/shared/lib/dateUtils';
 import { AttendanceSessionStatus } from '@/shared/lib/enums';
 import { Button, Card, CardContent, CardHeader, SkeletonCard, StatusBadge } from '@/shared/ui';
+
+function getSegmentPos(session) {
+  const start = parseUtcAttendanceTimestamp(session.date, session.clockInTime);
+  if (!start) return { leftPct: 0, widthPct: 0 };
+  const startMin = start.hour() * 60 + start.minute();
+  const end =
+    session.status === AttendanceSessionStatus.Active
+      ? dayjs()
+      : parseUtcAttendanceTimestamp(session.date, session.clockOutTime);
+  const endMin = end ? Math.max(startMin + 5, end.hour() * 60 + end.minute()) : startMin + 10;
+  const minW = 360;
+  const maxW = 1320;
+  const span = maxW - minW;
+  const clampedStart = Math.min(maxW, Math.max(minW, startMin));
+  const clampedEnd = Math.min(maxW, Math.max(clampedStart + 10, endMin));
+  return {
+    leftPct: ((clampedStart - minW) / span) * 100,
+    widthPct: Math.max(1.8, ((clampedEnd - clampedStart) / span) * 100),
+  };
+}
 
 export function TodayAttendanceWidget() {
   const { user, hasPermission } = useAuth();
   const employeeId = user?.employeeId;
+  const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const { data: sessions = [], isLoading, isError, error } = useTodayAttendance(employeeId);
   const { clockIn, clockOut, isPending, actionError } = useAttendanceActions(employeeId);
@@ -80,35 +108,60 @@ export function TodayAttendanceWidget() {
         )}
 
         {sessions.length > 0 ? (
-          <div className="space-y-1.5 rounded-xl border border-hairline bg-slate-50/60 p-3">
+          <div className="space-y-2 rounded-xl border border-hairline bg-slate-50/60 p-3">
             <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span>Today&apos;s Sessions ({sessions.length})</span>
+              <span>Today&apos;s Timeline</span>
               {completedHours > 0 && (
                 <span className="tabular-nums font-semibold text-aqua-700">
                   {completedHours.toFixed(1)} hrs logged
                 </span>
               )}
             </div>
-            <ul className="max-h-28 space-y-1 overflow-y-auto pr-0.5 text-xs">
+
+            <div className="relative h-3 w-full overflow-visible rounded-full bg-slate-200/75">
               {sessions.map((s, idx) => {
                 const active = s.status === AttendanceSessionStatus.Active;
+                const { leftPct, widthPct } = getSegmentPos(s);
+                const isHovered = hoveredIdx === idx;
                 return (
-                  <li
+                  <div
                     key={s.id || idx}
-                    className="flex items-center justify-between rounded-md bg-white px-2.5 py-1.5 ring-1 ring-slate-200/70"
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className={`absolute top-0 h-3 cursor-pointer rounded-full transition-colors ${
+                      active ? 'bg-emerald-500' : 'bg-aqua-600'
+                    }`}
                   >
-                    <span className="tabular-nums text-slate-700">
-                      <span className="mr-1.5 font-medium text-slate-400">#{idx + 1}</span>
-                      {formatAttendanceTime(s.date, s.clockInTime)} –{' '}
-                      {active ? 'Now' : formatAttendanceTime(s.date, s.clockOutTime)}
-                    </span>
-                    <span className="tabular-nums font-semibold text-aqua-700">
-                      {active ? 'Active' : `${s.workedHours}h`}
-                    </span>
-                  </li>
+                    {isHovered && (
+                      <div className="absolute -top-8 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[10px] font-medium text-white shadow-md">
+                        {formatAttendanceTime(s.date, s.clockInTime)} –{' '}
+                        {active ? 'Now' : formatAttendanceTime(s.date, s.clockOutTime)}
+                        {!active ? ` (${s.workedHours}h)` : ''}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
-            </ul>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span className="tabular-nums">
+                In: {formatAttendanceTime(sessions[0].date, sessions[0].clockInTime)}
+              </span>
+              <span>
+                {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
+              </span>
+              <span className="tabular-nums">
+                Out:{' '}
+                {isShiftActive
+                  ? 'Active'
+                  : formatAttendanceTime(
+                      sessions[sessions.length - 1].date,
+                      sessions[sessions.length - 1].clockOutTime
+                    )}
+              </span>
+            </div>
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-xl border border-hairline bg-slate-50/60 p-3.5">

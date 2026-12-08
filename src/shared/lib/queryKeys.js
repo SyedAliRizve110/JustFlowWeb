@@ -9,6 +9,7 @@ export const queryKeys = {
     education: (employeeId) => ['employees', 'education', employeeId],
     workHistory: (employeeId) => ['employees', 'workHistory', employeeId],
     documents: (employeeId) => ['employees', 'documents', employeeId],
+    profilePicture: (employeeId) => ['employees', 'profilePicture', employeeId],
   },
   attendance: {
     all: ['attendance'],

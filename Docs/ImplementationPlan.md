@@ -50,13 +50,14 @@ CONCURRENT EXECUTION ROADMAP (v2.0.0 · Direct 2-Service Architecture)
 │   ├── Task 3.4: Audit Track 2B Backend Changes & Update Docs/API Clients
 │   └── Task 3.5: Adapt UI Tables/RBAC Contracts + Live Parity Check -> [USER REVIEW GATE]
 │
-├── UI Phase 4: HR Leave Governance, Document Verification & RBAC Admin
-│   ├── Task 4.1: Leave Types CRUD, Yearly Init/Adjust, Admin Console & Holiday CRUD
+├── UI Phase 4: HR Leave Governance, Document Verification, RBAC Admin & Profile Picture
+│   ├── Task 4.1: Leave Types CRUD, Yearly Init/Adjust, Admin Console, Holiday CRUD & Holiday Initialize
 │   ├── Task 4.2: HR Document Verification Console (Document.Manage)
-│   └── Task 4.3: RBAC Permission Matrix (Pre-Hydrated + Atomic Sync) & User Directory
+│   ├── Task 4.3: RBAC Permission Matrix (Pre-Hydrated + Atomic Sync) & User Directory
+│   └── Task 4.4: Employee Profile Picture Upload & Display (MediaService)
 │
-├── ═══ SYNC CHECKPOINT 3 (Task 4.4 — Pre-Testing Full-Stack Parity Audit) ═══
-│   └── Task 4.4: End-to-End API <-> UI Verification Across All Portals -> [USER REVIEW GATE]
+├── ═══ SYNC CHECKPOINT 3 (Task 4.5 — Pre-Testing Full-Stack Parity Audit) ═══
+│   └── Task 4.5: End-to-End API <-> UI Verification Across All Portals -> [USER REVIEW GATE]
 │
 └── UI Phase 5: Automated Edge-Case Suite & Release Readiness
     ├── Task 5.1: Vitest Unit & Hook Suite
@@ -227,7 +228,7 @@ CONCURRENT EXECUTION ROADMAP (v2.0.0 · Direct 2-Service Architecture)
   - `LeaveTypesAdminPanel.jsx` (`Create`, `Update`, `PATCH .../status` toggle).
   - `InitializeBalancesModal.jsx` (`POST /api/leave-balance/initialize` scoped by Dept/Branch/Types; on `409 ALREADY_EXISTS`, renders `"Add Balance for New Joiner"` fallback via `POST /api/leave-balance`).
   - `AdjustBalanceDrawer.jsx` (`PUT /api/leave-balance/adjust` supporting override or `+`/`-` delta, preventing negative balance).
-  - `LeaveAdminPage.jsx`: Server-paginated/sortable Admin Console (`POST /api/leave-request/list` & `POST /api/leave-balance/list`) + Holiday Calendar CRUD disabling edits/deletes on past dates (`date < today`).
+  - `LeaveAdminPage.jsx`: Server-paginated/sortable Admin Console (`POST /api/leave-request/list` & `POST /api/leave-balance/list`) + Holiday Calendar CRUD disabling edits/deletes on past dates (`date < today`), plus **"Initialize Year Holidays"** action (`POST /api/holiday/initialize`) that copies prior-year `isRecurring == true` holidays once per year.
 
 ### Task 4.2: HR Document Verification Workflow
 - **Deliverables:** Extend `DocumentsTab.jsx` & directory review modal for `Document.Manage` holders to review downloaded files and click **Verify** (`POST /api/employee/{empId}/document/{docId}/verify`), rendering Emerald `Verified` pills.
@@ -237,11 +238,16 @@ CONCURRENT EXECUTION ROADMAP (v2.0.0 · Direct 2-Service Architecture)
   - `RolesPermissionsPage.jsx` & `RolePermissionMatrix.jsx`: Server-paginated Roles list (`POST /api/role/list`), Role create/edit/status toggle (`POST /api/role/status`), **and** interactive grouped Permission Checkboxes pre-hydrated from `GET /api/role/{roleId}` (`permissions[]`) and saved atomically via `PUT /api/role/{roleId}/permissions`! Advises Admin that users receive updates on next token refresh/login.
   - `UsersTable.jsx`: Server-paginated `POST /api/user/list` displaying Employee Name, Email, Role badge, Status badge, Last Login; supports Role Assignment (`POST /api/role/assign-user`) and Account Activate/Suspend (`PATCH /api/user/{userId}/status`). *(No test user-delete UI.)*
 
+### Task 4.4: Employee Profile Picture Upload & Display
+- **Deliverables:**
+  - Add `profilePicture.api.js` (`POST /api/employee/{employeeId}/profile-picture`, `GET /api/employee/{employeeId}/profile-picture`, `DELETE /api/employee/{employeeId}/profile-picture`) in `MediaService` client.
+  - Wire avatar upload (`ProfilePicture.Upload` + `Self OR Document.Manage`, `image/jpeg`/`image/png`/`image/webp`, `<= 2 MB`) and remove button on `ProfilePage` Overview, and display fetched profile pictures (with initials fallback) on Profile, TopBar, Directory, and Feed.
+
 ---
 
 ## 9. SYNC CHECKPOINT 3 — Pre-Testing Full-Stack Parity Audit
 
-### Task 4.4: Complete API ↔ UI Verification & User Review Gate
+### Task 4.5: Complete API ↔ UI Verification & User Review Gate
 - Execute an end-to-end walkthrough of **every** portal (Auth, Home, Attendance, Media Feed, Leaves, My Profile & Docs, My Team, HR Directory, Org, Leave Governance, RBAC) against live `EmployeeService` & `MediaService`.
 - Inspect Console/Network tabs for any remaining HTTP `4xx`/`5xx`, DTO mismatches, missing permissions, or layout glitches on Desktop (`1440×900`) & Mobile (`390×844`).
 - **Mandatory User Review Gate:** Summarize verified end-to-end status and ask/review with the user for any UX tweaks or backend fixes before freezing contracts in Phase 5 automated tests.

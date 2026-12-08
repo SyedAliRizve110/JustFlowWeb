@@ -24,6 +24,21 @@ const EmployeeProfilePage = lazy(() =>
     default: m.EmployeeProfilePage,
   }))
 );
+const MyTeamPage = lazy(() =>
+  import('@/features/team/pages/MyTeamPage').then((m) => ({ default: m.MyTeamPage }))
+);
+const DirectoryPage = lazy(() =>
+  import('@/features/directory/pages/DirectoryPage').then((m) => ({ default: m.DirectoryPage }))
+);
+const OrganizationPage = lazy(() =>
+  import('@/features/organization/pages/OrganizationPage').then((m) => ({ default: m.OrganizationPage }))
+);
+const LeaveAdminPage = lazy(() =>
+  import('@/features/leave-admin/pages/LeaveAdminPage').then((m) => ({ default: m.LeaveAdminPage }))
+);
+const RolesPermissionsPage = lazy(() =>
+  import('@/features/rbac/pages/RolesPermissionsPage').then((m) => ({ default: m.RolesPermissionsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -81,11 +96,7 @@ export function AppRouter() {
                 <RequirePermission
                   anyOf={[PERMISSIONS.LEAVE_REQUEST_MANAGER, PERMISSIONS.ATTENDENCE_ACTIVE]}
                 >
-                  <ModulePlaceholderPage
-                    title="My Team"
-                    phaseLabel="Phase 3"
-                    description="Team roster, live today status, and leave approvals."
-                  />
+                  <MyTeamPage />
                 </RequirePermission>
               }
             />
@@ -93,11 +104,7 @@ export function AppRouter() {
               path="/directory"
               element={
                 <RequirePermission permission={PERMISSIONS.EMPLOYEE_LIST}>
-                  <ModulePlaceholderPage
-                    title="Employee Directory"
-                    phaseLabel="Phase 3"
-                    description="Search employees, onboard new hires, and manage status."
-                  />
+                  <DirectoryPage />
                 </RequirePermission>
               }
             />
@@ -112,11 +119,7 @@ export function AppRouter() {
                     PERMISSIONS.DESIGNATION_LIST,
                   ]}
                 >
-                  <ModulePlaceholderPage
-                    title="Organization Structure"
-                    phaseLabel="Phase 3"
-                    description="Branches, Departments, Designations, and manager assignments."
-                  />
+                  <OrganizationPage />
                 </RequirePermission>
               }
             />
@@ -126,16 +129,15 @@ export function AppRouter() {
                 <RequirePermission
                   anyOf={[
                     PERMISSIONS.LEAVE_TYPE_MANAGE,
+                    PERMISSIONS.LEAVE_TYPE_GET,
                     PERMISSIONS.LEAVE_BALANCE_INITIALIZE,
+                    PERMISSIONS.LEAVE_BALANCE_LIST,
                     PERMISSIONS.LEAVE_REQUEST_LIST,
                     PERMISSIONS.HOLIDAY_CREATE,
+                    PERMISSIONS.HOLIDAY_LIST,
                   ]}
                 >
-                  <ModulePlaceholderPage
-                    title="Leave Administration"
-                    phaseLabel="Phase 4"
-                    description="Leave types, annual initialization, adjustments, and holidays."
-                  />
+                  <LeaveAdminPage />
                 </RequirePermission>
               }
             />
@@ -145,11 +147,7 @@ export function AppRouter() {
                 <RequirePermission
                   anyOf={[PERMISSIONS.ROLE_LIST, PERMISSIONS.PERMISSION_LIST, PERMISSIONS.USER_LIST]}
                 >
-                  <ModulePlaceholderPage
-                    title="Roles & Access Control"
-                    phaseLabel="Phase 4"
-                    description="Role permission matrix and user account access management."
-                  />
+                  <RolesPermissionsPage />
                 </RequirePermission>
               }
             />

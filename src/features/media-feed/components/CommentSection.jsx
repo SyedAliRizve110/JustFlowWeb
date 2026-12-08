@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Send, Trash2 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { getCommentsApi } from '@/features/media-feed/api/media.api';
+import { EmojiPickerButton } from '@/features/media-feed/components/EmojiPickerButton';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { canModerateOrOwnItem } from '@/shared/auth/ownership';
 import { formatUtcIsoDateTime } from '@/shared/lib/dateUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, SkeletonLine } from '@/shared/ui';
+import { Button, EmployeeAvatar, SkeletonLine } from '@/shared/ui';
 
 export function CommentSection({
   postId,
@@ -17,8 +19,26 @@ export function CommentSection({
   isDeletingComment,
 }) {
   const { user, hasPermission } = useAuth();
+  const inputRef = useRef(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+
+  const handleInsertEmoji = (emoji) => {
+    const el = inputRef.current;
+    if (!el) {
+      setText((prev) => prev + emoji);
+      return;
+    }
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? text.length;
+    const next = text.slice(0, start) + emoji + text.slice(end);
+    setText(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + emoji.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: queryKeys.media.comments(postId),
@@ -64,12 +84,30 @@ export function CommentSection({
                 hasPermission,
               });
 
+            const commentAuthor = comment.commentedByName || (isOwnComment ? user?.fullName : '') || 'Unknown';
+            const commentEmployeeId = comment.employeeId || (isOwnComment ? user?.employeeId : null);
+
             return (
               <li key={comment.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">
-                    {comment.commentedByName || (isOwnComment ? user?.fullName : '') || 'Unknown'}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <EmployeeAvatar
+                      employeeId={commentEmployeeId}
+                      name={commentAuthor}
+                      size="xs"
+                      fallback="TM"
+                    />
+                    {commentEmployeeId ? (
+                      <Link
+                        to={`/employees/${commentEmployeeId}`}
+                        className="truncate font-semibold text-slate-900 hover:text-aqua-700 hover:underline"
+                      >
+                        {commentAuthor}
+                      </Link>
+                    ) : (
+                      <span className="truncate font-semibold text-slate-900">{commentAuthor}</span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     <span className="tabular-nums text-[11px] text-slate-400">
                       {formatUtcIsoDateTime(comment.createdAt)}
@@ -99,12 +137,14 @@ export function CommentSection({
       {canComment && (
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <input
+            ref={inputRef}
             type="text"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Write a comment..."
             className="min-h-[40px] flex-1 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-aqua-600 focus:outline-none"
           />
+          <EmojiPickerButton onSelect={handleInsertEmoji} />
           <Button type="submit" size="sm" isLoading={isAdding} disabled={!text.trim()}>
             <Send className="h-3.5 w-3.5" />
           </Button>

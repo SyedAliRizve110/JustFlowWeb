@@ -1,24 +1,125 @@
-import { Building2, Mail, MapPin, Briefcase } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Briefcase, Building2, Camera, Mail, MapPin, Trash2 } from 'lucide-react';
+import { PERMISSIONS } from '@/app/permissions';
+import { updateEmployeeStatusApi } from '@/features/employees/api/employees.api';
+import {
+  deleteProfilePictureApi,
+  getProfilePictureApi,
+  uploadProfilePictureApi,
+} from '@/features/employees/api/profilePicture.api';
+import { useAuth } from '@/shared/auth/AuthContext';
+import { normalizeApiError } from '@/shared/api/errorNormalizer';
 import { EMPLOYEE_ROLE_LABELS } from '@/shared/lib/enums';
-import { Card, CardContent, StatusBadge } from '@/shared/ui';
+import { queryKeys } from '@/shared/lib/queryKeys';
+import { Button, Card, CardContent, ConfirmDialog, EmployeeAvatar, StatusBadge } from '@/shared/ui';
+
+const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export function ProfileHeaderCard({ employee, isSelf }) {
+  const { hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+
+  const canToggleStatus = Boolean(employee?.id) && !isSelf && hasPermission(PERMISSIONS.EMPLOYEE_UPDATE);
+  const canUploadPhoto =
+    Boolean(employee?.id) &&
+    hasPermission(PERMISSIONS.PROFILE_PICTURE_UPLOAD) &&
+    (isSelf || hasPermission(PERMISSIONS.DOCUMENT_MANAGE));
+
+  const { data: profilePic } = useQuery({
+    queryKey: queryKeys.employees.profilePicture(employee?.id),
+    queryFn: () => getProfilePictureApi(employee.id),
+    enabled: Boolean(employee?.id),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const uploadPhotoMutation = useMutation({
+    mutationFn: uploadProfilePictureApi,
+    onSuccess: () => {
+      setPhotoError('');
+      queryClient.invalidateQueries({ queryKey: queryKeys.employees.profilePicture(employee.id) });
+    },
+    onError: (err) => setPhotoError(normalizeApiError(err).message),
+  });
+
+  const deletePhotoMutation = useMutation({
+    mutationFn: deleteProfilePictureApi,
+    onSuccess: () => {
+      setPhotoError('');
+      queryClient.invalidateQueries({ queryKey: queryKeys.employees.profilePicture(employee.id) });
+    },
+    onError: (err) => setPhotoError(normalizeApiError(err).message),
+  });
+
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (!file) return;
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      setPhotoError('Only JPG, PNG, or WebP images are allowed.');
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_AVATAR_BYTES) {
+      setPhotoError('Profile picture must be between 1 byte and 2 MB.');
+      return;
+    }
+    setPhotoError('');
+    uploadPhotoMutation.mutate({ employeeId: employee.id, file });
+  };
+
+  const statusMutation = useMutation({
+    mutationFn: updateEmployeeStatusApi,
+    onSuccess: () => {
+      setConfirmOpen(false);
+      queryClient.invalidateQueries({ queryKey: queryKeys.employees.all });
+    },
+  });
   const fullName =
     [employee?.firstName, employee?.lastName].filter(Boolean).join(' ') || 'Employee Profile';
-  const initials = fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
 
   return (
     <Card className="overflow-hidden">
       <CardContent className="bg-aqua-50/40 p-5">
+        {photoError && (
+          <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {photoError}
+          </div>
+        )}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-aqua-600 text-lg font-bold text-white shadow-xs">
-              {initials || 'JF'}
+            <div className="relative shrink-0">
+              <EmployeeAvatar
+                employeeId={employee?.id}
+                name={fullName}
+                size="xl"
+                variant="solid"
+              />
+              {canUploadPhoto && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhotoSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadPhotoMutation.isPending}
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Upload profile picture"
+                    aria-label="Upload profile picture"
+                    className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-white bg-aqua-600 text-white shadow-sm hover:bg-aqua-700 disabled:opacity-50"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -61,8 +162,39 @@ export function ProfileHeaderCard({ employee, isSelf }) {
               )}
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {canUploadPhoto && profilePic?.url && (
+              <Button
+                size="sm"
+                variant="ghost"
+                isLoading={deletePhotoMutation.isPending}
+                onClick={() => deletePhotoMutation.mutate(employee.id)}
+              >
+                <Trash2 className="mr-1 h-3.5 w-3.5 text-rose-600" /> Remove Photo
+              </Button>
+            )}
+            {canToggleStatus && (
+              <Button size="sm" variant="secondary" onClick={() => setConfirmOpen(true)}>
+                {employee?.isActive ? 'Deactivate' : 'Activate'}
+              </Button>
+            )}
+          </div>
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={employee?.isActive ? 'Deactivate Employee?' : 'Activate Employee?'}
+        description={
+          employee?.isActive
+            ? 'Offboarding this employee will also suspend their login access and revoke active sessions.'
+            : 'Reactivate this employee profile?'
+        }
+        confirmLabel={employee?.isActive ? 'Deactivate' : 'Activate'}
+        isPending={statusMutation.isPending}
+        onConfirm={() => statusMutation.mutate({ employeeId: employee.id, isActive: !employee.isActive })}
+      />
     </Card>
   );
 }
