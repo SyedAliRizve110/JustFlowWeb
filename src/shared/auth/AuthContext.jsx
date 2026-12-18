@@ -41,15 +41,35 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [queryClient]);
 
+  const establishSession = useCallback(
+    (nextSession) => {
+      queryClient.clear();
+      writeStoredSession(nextSession);
+      setSession(nextSession);
+      return nextSession;
+    },
+    [queryClient]
+  );
+
+  const updateTenantSession = useCallback(({ companyName, isSetupCompleted } = {}) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      const updated = {
+        ...prev,
+        ...(companyName !== undefined ? { companyName } : {}),
+        ...(typeof isSetupCompleted === 'boolean' ? { isSetupCompleted } : {}),
+      };
+      writeStoredSession(updated);
+      return updated;
+    });
+  }, []);
+
   const login = useCallback(
     async (credentials) => {
       const data = await loginApi(credentials);
-      queryClient.clear();
-      writeStoredSession(data);
-      setSession(data);
-      return data;
+      return establishSession(data);
     },
-    [queryClient]
+    [establishSession]
   );
 
   const logout = useCallback(
@@ -77,6 +97,9 @@ export function AuthProvider({ children }) {
       user: session
         ? {
             userId: session.userId,
+            tenantId: session.tenantId || null,
+            companyName: session.companyName || '',
+            isSetupCompleted: session.isSetupCompleted ?? true,
             employeeId: session.employeeId,
             fullName: session.fullName || session.email || 'User',
             email: session.email || '',
@@ -87,9 +110,11 @@ export function AuthProvider({ children }) {
       hasPermission: (key) => permissionSet.has(key),
       hasAnyPermission: (keys = []) => keys.some((key) => permissionSet.has(key)),
       login,
+      establishSession,
+      updateTenantSession,
       logout,
     };
-  }, [session, login, logout]);
+  }, [session, login, establishSession, updateTenantSession, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

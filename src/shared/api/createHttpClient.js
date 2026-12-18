@@ -60,7 +60,8 @@ function shouldSkipRefresh(requestConfig) {
     requestConfig?._retry ||
     url.includes('/api/auth/login') ||
     url.includes('/api/auth/refresh-token') ||
-    url.includes('/api/auth/forgot-password')
+    url.includes('/api/auth/forgot-password') ||
+    url.includes('/api/tenant/register')
   );
 }
 

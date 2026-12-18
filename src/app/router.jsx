@@ -44,6 +44,21 @@ const EmployeeLeaveBalancesPage = lazy(() =>
 const RolesPermissionsPage = lazy(() =>
   import('@/features/rbac/pages/RolesPermissionsPage').then((m) => ({ default: m.RolesPermissionsPage }))
 );
+const RegisterCompanyPage = lazy(() =>
+  import('@/features/tenant/pages/RegisterCompanyPage').then((m) => ({
+    default: m.RegisterCompanyPage,
+  }))
+);
+const CompanySetupWizardPage = lazy(() =>
+  import('@/features/tenant/pages/CompanySetupWizardPage').then((m) => ({
+    default: m.CompanySetupWizardPage,
+  }))
+);
+const CompanySettingsPage = lazy(() =>
+  import('@/features/tenant/pages/CompanySettingsPage').then((m) => ({
+    default: m.CompanySettingsPage,
+  }))
+);
 
 function RouteFallback() {
   return (
@@ -59,6 +74,7 @@ export function AppRouter() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register-company" element={<RegisterCompanyPage />} />
 
           <Route
             element={
@@ -169,6 +185,22 @@ export function AppRouter() {
                   anyOf={[PERMISSIONS.ROLE_LIST, PERMISSIONS.PERMISSION_LIST, PERMISSIONS.USER_LIST]}
                 >
                   <RolesPermissionsPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/setup"
+              element={
+                <RequirePermission permission={PERMISSIONS.TENANT_MANAGE}>
+                  <CompanySetupWizardPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/company-settings"
+              element={
+                <RequirePermission permission={PERMISSIONS.TENANT_MANAGE}>
+                  <CompanySettingsPage />
                 </RequirePermission>
               }
             />

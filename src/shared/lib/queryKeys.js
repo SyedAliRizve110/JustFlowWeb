@@ -66,4 +66,7 @@ export const queryKeys = {
     usersRoot: ['rbac', 'users'],
     usersList: (params) => ['rbac', 'users', 'list', params ?? {}],
   },
+  tenant: {
+    current: ['tenant', 'current'],
+  },
 };

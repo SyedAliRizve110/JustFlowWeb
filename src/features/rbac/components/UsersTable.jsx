@@ -23,8 +23,6 @@ import {
   StatusBadge,
 } from '@/shared/ui';
 
-const ADMIN_USER_ID = 'c0138cd8-98c8-44c1-aa79-ac489e57d1b5';
-
 export function UsersTable({ canAssignRole = false, canUpdateStatus = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -159,7 +157,7 @@ export function UsersTable({ canAssignRole = false, canUpdateStatus = false }) {
             header: 'Actions',
             cell: ({ row }) => {
               const u = row.original;
-              const isProtectedAdmin = u.userId?.toLowerCase() === ADMIN_USER_ID;
+              const isProtectedOwner = Boolean(u.isTenantOwner);
               const isSelf = user?.userId && u.userId === user.userId;
               return (
                 <div className="flex flex-wrap gap-1.5">
@@ -168,7 +166,7 @@ export function UsersTable({ canAssignRole = false, canUpdateStatus = false }) {
                       <UserCog className="mr-1 h-3.5 w-3.5" /> Assign Role
                     </Button>
                   )}
-                  {canUpdateStatus && !isProtectedAdmin && !isSelf && (
+                  {canUpdateStatus && !isProtectedOwner && !isSelf && (
                     <Button
                       size="sm"
                       variant={u.isActive ? 'danger' : 'secondary'}

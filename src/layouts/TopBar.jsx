@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Clock, KeyRound, LogOut, UserCircle } from 'lucide-react';
+import { Building2, ChevronDown, Clock, KeyRound, LogOut, UserCircle } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
 import { EmployeeSearchBox } from '@/layouts/EmployeeSearchBox';
@@ -39,9 +39,13 @@ export function TopBar({ onOpenChangePassword }) {
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-xs font-bold text-white md:hidden">
           JF
         </div>
-        <span className="text-sm font-semibold text-white md:hidden">JustFlow</span>
-        <span className="hidden whitespace-nowrap text-xs font-medium text-white/90 md:inline">
-          HRMS & People Workspace
+        <span className="text-sm font-semibold text-white md:hidden">
+          {user?.companyName || 'JustFlow'}
+        </span>
+        <span className="hidden max-w-[280px] truncate whitespace-nowrap text-xs font-medium text-white/90 md:inline">
+          {user?.companyName
+            ? `${user.companyName} · HRMS & People Workspace`
+            : 'HRMS & People Workspace'}
         </span>
         {canSearchEmployees && <EmployeeSearchBox />}
       </div>
@@ -101,6 +105,16 @@ export function TopBar({ onOpenChangePassword }) {
                   <UserCircle className="h-4 w-4 text-slate-400" />
                   My Profile
                 </Link>
+                {hasPermission(PERMISSIONS.TENANT_MANAGE) && (
+                  <Link
+                    to="/company-settings"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <Building2 className="h-4 w-4 text-slate-400" />
+                    Company Settings
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => {

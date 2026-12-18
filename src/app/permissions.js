@@ -121,4 +121,7 @@ export const PERMISSIONS = Object.freeze({
 
   // Profile Picture
   PROFILE_PICTURE_UPLOAD: 'ProfilePicture.Upload',
+
+  // Tenant & Workspace
+  TENANT_MANAGE: 'Tenant.Manage',
 });

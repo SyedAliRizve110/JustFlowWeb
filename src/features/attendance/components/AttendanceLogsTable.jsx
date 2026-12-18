@@ -9,6 +9,9 @@ import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, Card, CardContent, CardHeader, DataTable, StatusBadge } from '@/shared/ui';
 
 function renderAttendanceStatus(row, today) {
+  if (row.isAutoClockedOut) {
+    return <StatusBadge variant="warning">Auto Closed</StatusBadge>;
+  }
   if (row.status === AttendanceSessionStatus.InActive) {
     return <StatusBadge variant="info">Completed</StatusBadge>;
   }
@@ -58,7 +61,7 @@ export function AttendanceLogsTable({ employeeId }) {
         accessorKey: 'clockOutTime',
         header: 'Clock Out',
         cell: ({ row }) =>
-          row.original.status === AttendanceSessionStatus.Active ? (
+          row.original.status === AttendanceSessionStatus.Active || row.original.isAutoClockedOut ? (
             <span className="text-slate-400">—</span>
           ) : (
             <span className="tabular-nums">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { PERMISSIONS } from '@/app/permissions';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { ForgotPasswordModal } from '@/features/auth/components/ForgotPasswordModal';
 import { LoginForm } from '@/features/auth/components/LoginForm';
@@ -22,9 +23,14 @@ export function LoginPage() {
   const handleLogin = async (values) => {
     setErrorMessage('');
     try {
-      await login(values);
-      const target = location.state?.from?.pathname || '/';
-      navigate(target, { replace: true });
+      const data = await login(values);
+      const explicitTarget = location.state?.from?.pathname;
+      const needsSetup =
+        !explicitTarget &&
+        data?.isSetupCompleted === false &&
+        Array.isArray(data?.permissions) &&
+        data.permissions.includes(PERMISSIONS.TENANT_MANAGE);
+      navigate(needsSetup ? '/setup' : explicitTarget || '/', { replace: true });
     } catch (err) {
       setErrorMessage(err.message || 'Invalid email or password.');
     }
@@ -52,6 +58,13 @@ export function LoginPage() {
           errorMessage={errorMessage}
           onForgotPassword={() => setForgotOpen(true)}
         />
+
+        <div className="mt-6 border-t border-hairline pt-4 text-center text-xs text-slate-500">
+          New company?{' '}
+          <Link to="/register-company" className="font-semibold text-aqua-700 hover:underline">
+            Create a workspace →
+          </Link>
+        </div>
       </div>
 
       <ForgotPasswordModal open={forgotOpen} onOpenChange={setForgotOpen} />
