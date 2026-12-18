@@ -10,7 +10,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function LeaveBalanceStrip({ employeeId, year }) {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.LEAVE_BALANCE_GET);
+  const canView = hasPermission(PERMISSIONS.LEAVE_SELF);
   const { data: balances = [], isLoading } = useLeaveBalances(employeeId, year);
 
   if (!canView) return null;

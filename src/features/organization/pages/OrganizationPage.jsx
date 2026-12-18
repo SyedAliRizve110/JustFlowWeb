@@ -12,36 +12,22 @@ import { Button, Card, CardContent, DataTable, PageHeader, StatusBadge } from '@
 const TAB_CONFIG = {
   department: {
     label: 'Departments',
-    listPerm: PERMISSIONS.DEPARTMENT_LIST,
-    createPerm: PERMISSIONS.DEPARTMENT_CREATE,
-    updatePerm: PERMISSIONS.DEPARTMENT_UPDATE,
-    assignEmpPerm: PERMISSIONS.DEPARTMENT_ASSIGN_EMPLOYEE,
-    assignMgrPerm: PERMISSIONS.DEPARTMENT_ASSIGN_MANAGER,
     listKey: (p) => queryKeys.organization.departmentsList(p),
   },
   designation: {
     label: 'Designations',
-    listPerm: PERMISSIONS.DESIGNATION_LIST,
-    createPerm: PERMISSIONS.DESIGNATION_CREATE,
-    updatePerm: PERMISSIONS.DESIGNATION_UPDATE,
-    assignEmpPerm: PERMISSIONS.DESIGNATION_ASSIGN_DESIGNATION,
-    assignMgrPerm: null,
     listKey: (p) => queryKeys.organization.designationsList(p),
   },
   branch: {
     label: 'Branches',
-    listPerm: PERMISSIONS.BRANCH_LIST,
-    createPerm: PERMISSIONS.BRANCH_CREATE,
-    updatePerm: PERMISSIONS.BRANCH_UPDATE,
-    assignEmpPerm: PERMISSIONS.BRANCH_ASSIGN_EMPLOYEE,
-    assignMgrPerm: PERMISSIONS.BRANCH_ASSIGN_MANAGER,
     listKey: (p) => queryKeys.organization.branchesList(p),
   },
 };
 
 export function OrganizationPage() {
-  const { hasPermission } = useAuth();
-  const availableTabs = Object.keys(TAB_CONFIG).filter((k) => hasPermission(TAB_CONFIG[k].listPerm));
+  const { hasPermission, hasAnyPermission } = useAuth();
+  const canView = hasAnyPermission([PERMISSIONS.ORGANIZATION_VIEW, PERMISSIONS.ORGANIZATION_MANAGE]);
+  const availableTabs = canView ? Object.keys(TAB_CONFIG) : [];
   const [activeTab, setActiveTab] = useState(() => availableTabs[0] || 'department');
   const [search, setSearch] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
@@ -53,13 +39,14 @@ export function OrganizationPage() {
   const { data, isLoading } = useQuery({
     queryKey: cfg.listKey({ search, pageNumber, pageSize }),
     queryFn: () => ORG_API[activeTab].list({ search, pageNumber, pageSize }),
-    enabled: availableTabs.includes(activeTab),
+    enabled: canView,
   });
 
-  const canCreate = hasPermission(cfg.createPerm);
-  const canUpdate = hasPermission(cfg.updatePerm);
-  const canAssignEmp = hasPermission(cfg.assignEmpPerm);
-  const canAssignMgr = cfg.assignMgrPerm ? hasPermission(cfg.assignMgrPerm) : false;
+  const canManage = hasPermission(PERMISSIONS.ORGANIZATION_MANAGE);
+  const canCreate = canManage;
+  const canUpdate = canManage;
+  const canAssignEmp = canManage;
+  const canAssignMgr = activeTab !== 'designation' && canManage;
 
   const columns = [
     {

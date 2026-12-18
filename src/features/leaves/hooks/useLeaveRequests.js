@@ -17,7 +17,7 @@ export function useActiveLeaveTypes() {
   return useQuery({
     queryKey: queryKeys.leaves.activeTypes,
     queryFn: getActiveLeaveTypesApi,
-    enabled: hasPermission(PERMISSIONS.LEAVE_TYPE_GET),
+    enabled: hasPermission(PERMISSIONS.LEAVE_SELF),
   });
 }
 
@@ -29,7 +29,7 @@ export function useCalculateLeaveDays({ employeeId, startDate, endDate, isHalfDa
   return useQuery({
     queryKey: queryKeys.leaves.calculateDays({ employeeId, startDate, endDate, isHalfDay }),
     queryFn: () => calculateLeaveDaysApi({ employeeId, startDate, endDate, isHalfDay }),
-    enabled: isValidRange && hasPermission(PERMISSIONS.LEAVE_REQUEST_APPLY),
+    enabled: isValidRange && hasPermission(PERMISSIONS.LEAVE_SELF),
   });
 }
 
@@ -38,8 +38,8 @@ export function useUpcomingLeaves(employeeId) {
   const canRead = canAccessEmployeeResource({
     targetEmployeeId: employeeId,
     currentEmployeeId: user?.employeeId,
-    actionPermission: PERMISSIONS.LEAVE_REQUEST_GET,
-    manageAnyPermission: PERMISSIONS.LEAVE_REQUEST_MANAGE_ANY,
+    actionPermission: PERMISSIONS.LEAVE_SELF,
+    manageAnyPermission: PERMISSIONS.LEAVE_MANAGE,
     hasPermission,
   });
 
@@ -55,8 +55,8 @@ export function useLeaveHistory(employeeId, year = new Date().getFullYear()) {
   const canRead = canAccessEmployeeResource({
     targetEmployeeId: employeeId,
     currentEmployeeId: user?.employeeId,
-    actionPermission: PERMISSIONS.LEAVE_REQUEST_HISTORY,
-    manageAnyPermission: PERMISSIONS.LEAVE_REQUEST_MANAGE_ANY,
+    actionPermission: PERMISSIONS.LEAVE_SELF,
+    manageAnyPermission: PERMISSIONS.LEAVE_MANAGE,
     hasPermission,
   });
 

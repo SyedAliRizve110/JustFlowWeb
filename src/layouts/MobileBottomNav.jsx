@@ -16,17 +16,17 @@ export function MobileBottomNav() {
       to: '/attendance',
       label: 'Attendance',
       icon: Clock,
-      show: hasAnyPermission([PERMISSIONS.ATTENDENCE_CLOCK_IN, PERMISSIONS.ATTENDENCE_LIST]),
+      show: hasAnyPermission([PERMISSIONS.ATTENDANCE_SELF, PERMISSIONS.ATTENDANCE_MANAGE]),
     },
     {
       to: '/leaves',
       label: 'Leaves',
       icon: CalendarDays,
       show: hasAnyPermission([
-        PERMISSIONS.LEAVE_REQUEST_GET,
-        PERMISSIONS.LEAVE_REQUEST_APPLY,
-        PERMISSIONS.LEAVE_BALANCE_GET,
-        PERMISSIONS.HOLIDAY_LIST,
+        PERMISSIONS.LEAVE_SELF,
+        PERMISSIONS.LEAVE_MANAGE,
+        PERMISSIONS.HOLIDAY_VIEW,
+        PERMISSIONS.HOLIDAY_MANAGE,
       ]),
     },
   ].filter((t) => t.show);

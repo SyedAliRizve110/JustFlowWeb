@@ -69,8 +69,8 @@ export function DirectoryPage() {
     },
   });
 
-  const canCreate = hasPermission(PERMISSIONS.EMPLOYEE_CREATE);
-  const canToggleStatus = hasPermission(PERMISSIONS.EMPLOYEE_MANAGE_ANY);
+  const canCreate = hasPermission(PERMISSIONS.EMPLOYEE_MANAGE);
+  const canToggleStatus = hasPermission(PERMISSIONS.EMPLOYEE_MANAGE);
 
   const columns = [
     {
@@ -81,8 +81,8 @@ export function DirectoryPage() {
         const canView = canAccessEmployeeResource({
           targetEmployeeId: emp.id,
           currentEmployeeId: user?.employeeId,
-          actionPermission: PERMISSIONS.EMPLOYEE_GET,
-          manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE_ANY,
+          actionPermission: PERMISSIONS.EMPLOYEE_SELF,
+          manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE,
           hasPermission,
         });
         return (
@@ -211,7 +211,7 @@ export function DirectoryPage() {
           <DocumentsTab
             employeeId={docTarget.id}
             canUpload={false}
-            canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_DELETE)}
+            canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_MANAGE)}
             canVerify={true}
           />
         )}

@@ -23,11 +23,11 @@ export function ProfileHeaderCard({ employee, isSelf }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
-  const canToggleStatus = Boolean(employee?.id) && !isSelf && hasPermission(PERMISSIONS.EMPLOYEE_MANAGE_ANY);
+  const canToggleStatus = Boolean(employee?.id) && !isSelf && hasPermission(PERMISSIONS.EMPLOYEE_MANAGE);
   const canUploadPhoto =
     Boolean(employee?.id) &&
-    hasPermission(PERMISSIONS.PROFILE_PICTURE_UPLOAD) &&
-    (isSelf || hasPermission(PERMISSIONS.DOCUMENT_MANAGE));
+    (hasPermission(PERMISSIONS.EMPLOYEE_MANAGE) ||
+      (isSelf && hasPermission(PERMISSIONS.EMPLOYEE_SELF)));
 
   const { data: profilePic } = useQuery({
     queryKey: queryKeys.employees.profilePicture(employee?.id),

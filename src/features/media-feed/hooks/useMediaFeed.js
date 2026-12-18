@@ -6,7 +6,7 @@ import { queryKeys } from '@/shared/lib/queryKeys';
 
 export function useMediaFeed(pageSize = 10) {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.POST_VIEW);
+  const canView = hasPermission(PERMISSIONS.POST_POST);
 
   return useInfiniteQuery({
     queryKey: queryKeys.media.feed(pageSize),

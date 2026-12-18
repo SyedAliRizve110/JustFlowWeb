@@ -38,10 +38,10 @@ export function EmployeeLeaveBalancesPage() {
   const [newAllocations, setNewAllocations] = useState({});
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  const canAdjust = hasPermission(PERMISSIONS.LEAVE_BALANCE_ADJUST);
+  const canAdjust = hasPermission(PERMISSIONS.LEAVE_MANAGE);
   const canAdd =
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_ADD) ||
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_INITIALIZE);
+    hasPermission(PERMISSIONS.LEAVE_MANAGE) ||
+    hasPermission(PERMISSIONS.LEAVE_MANAGE);
 
   const { data: employee, isLoading: loadingEmp } = useQuery({
     queryKey: queryKeys.employees.detail(employeeId),

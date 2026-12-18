@@ -57,8 +57,8 @@ export function TodayAttendanceWidget() {
     isShiftActive
   );
 
-  const canClockIn = hasPermission(PERMISSIONS.ATTENDENCE_CLOCK_IN);
-  const canClockOut = hasPermission(PERMISSIONS.ATTENDENCE_CLOCK_OUT);
+  const canClockIn = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
+  const canClockOut = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
 
   if (isLoading) return <SkeletonCard lines={3} />;
 

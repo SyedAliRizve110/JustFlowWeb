@@ -31,8 +31,12 @@ const inputCls =
   'w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-aqua-600 focus:outline-none';
 
 export function CreateEmployeeDrawer({ open, onOpenChange }) {
-  const { hasPermission } = useAuth();
-  const canListRoles = hasPermission(PERMISSIONS.ROLE_LIST);
+  const { hasAnyPermission } = useAuth();
+  const canListRoles = hasAnyPermission([
+    PERMISSIONS.ROLE_MANAGE,
+    PERMISSIONS.USER_MANAGE,
+    PERMISSIONS.EMPLOYEE_MANAGE,
+  ]);
   const queryClient = useQueryClient();
   const [createdEmail, setCreatedEmail] = useState('');
   const [serverError, setServerError] = useState('');

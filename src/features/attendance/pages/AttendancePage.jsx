@@ -29,7 +29,7 @@ export function AttendancePage() {
   }));
 
   const { data: todaySessions = [] } = useTodayAttendance(employeeId);
-  const canList = hasPermission(PERMISSIONS.ATTENDENCE_LIST);
+  const canList = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
 
   const queryParams = useMemo(() => {
     if (dateFilter) {

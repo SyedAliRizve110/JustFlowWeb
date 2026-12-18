@@ -59,11 +59,11 @@ export function PostCard({
   const authorName = post.postedByName || (isOwnPost ? user?.fullName : '') || 'Unknown';
   const authorEmployeeId = post.employeeId || (isOwnPost ? user?.employeeId : null);
 
-  const canLike = hasPermission(PERMISSIONS.POST_LIKE);
+  const canLike = hasPermission(PERMISSIONS.POST_POST);
   const canModerate = hasPermission(PERMISSIONS.POST_MODERATE);
-  const canEdit = isOwnPost && hasPermission(PERMISSIONS.POST_CREATE);
+  const canEdit = isOwnPost && hasPermission(PERMISSIONS.POST_POST);
   const canDelete =
-    hasPermission(PERMISSIONS.POST_DELETE) &&
+    hasPermission(PERMISSIONS.POST_POST) &&
     canModerateOrOwnItem({
       authorUserId: post.userId,
       currentUserId: user?.userId,

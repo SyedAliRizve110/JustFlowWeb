@@ -21,52 +21,22 @@ export function EmployeeProfilePage() {
   const canViewOverview = canAccessEmployeeResource({
     targetEmployeeId,
     currentEmployeeId: user?.employeeId,
-    actionPermission: PERMISSIONS.EMPLOYEE_GET,
-    manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE_ANY,
+    actionPermission: PERMISSIONS.EMPLOYEE_SELF,
+    manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE,
     hasPermission,
   });
 
   const tabs = useMemo(() => {
     const list = [];
     if (canViewOverview) list.push({ id: 'overview', label: 'Overview' });
+    if (canViewOverview) list.push({ id: 'bank', label: 'Bank Details' });
+    if (canViewOverview) list.push({ id: 'education', label: 'Education' });
+    if (canViewOverview) list.push({ id: 'work', label: 'Work History' });
     if (
       canAccessEmployeeResource({
         targetEmployeeId,
         currentEmployeeId: user?.employeeId,
-        actionPermission: PERMISSIONS.EMPLOYEE_BANK_GET,
-        manageAnyPermission: PERMISSIONS.EMPLOYEE_BANK_MANAGE_ANY,
-        hasPermission,
-      })
-    ) {
-      list.push({ id: 'bank', label: 'Bank Details' });
-    }
-    if (
-      canAccessEmployeeResource({
-        targetEmployeeId,
-        currentEmployeeId: user?.employeeId,
-        actionPermission: PERMISSIONS.EMPLOYEE_EDUCATION_GET,
-        manageAnyPermission: PERMISSIONS.EMPLOYEE_EDUCATION_MANAGE_ANY,
-        hasPermission,
-      })
-    ) {
-      list.push({ id: 'education', label: 'Education' });
-    }
-    if (
-      canAccessEmployeeResource({
-        targetEmployeeId,
-        currentEmployeeId: user?.employeeId,
-        actionPermission: PERMISSIONS.WORK_HISTORY_GET,
-        manageAnyPermission: PERMISSIONS.EMPLOYEE_WORK_HISTORY_MANAGE_ANY,
-        hasPermission,
-      })
-    ) {
-      list.push({ id: 'work', label: 'Work History' });
-    }
-    if (
-      canAccessEmployeeResource({
-        targetEmployeeId,
-        currentEmployeeId: user?.employeeId,
-        actionPermission: PERMISSIONS.DOCUMENT_GET,
+        actionPermission: PERMISSIONS.DOCUMENT_SELF,
         manageAnyPermission: PERMISSIONS.DOCUMENT_MANAGE,
         hasPermission,
       })
@@ -148,35 +118,35 @@ export function EmployeeProfilePage() {
       {currentTab === 'overview' && employee && (
         <OverviewTab
           employee={employee}
-          canEdit={access(PERMISSIONS.EMPLOYEE_UPDATE, PERMISSIONS.EMPLOYEE_MANAGE_ANY)}
+          canEdit={access(PERMISSIONS.EMPLOYEE_SELF, PERMISSIONS.EMPLOYEE_MANAGE)}
         />
       )}
       {currentTab === 'bank' && (
         <BankDetailsTab
           employeeId={targetEmployeeId}
-          canCreate={access(PERMISSIONS.EMPLOYEE_BANK_CREATE, PERMISSIONS.EMPLOYEE_BANK_MANAGE_ANY)}
-          canEdit={access(PERMISSIONS.EMPLOYEE_BANK_UPDATE, PERMISSIONS.EMPLOYEE_BANK_MANAGE_ANY)}
+          canCreate={access(PERMISSIONS.EMPLOYEE_SELF, PERMISSIONS.EMPLOYEE_MANAGE)}
+          canEdit={access(PERMISSIONS.EMPLOYEE_SELF, PERMISSIONS.EMPLOYEE_MANAGE)}
         />
       )}
       {currentTab === 'education' && (
         <EducationTab
           employeeId={targetEmployeeId}
-          canCreate={access(PERMISSIONS.EMPLOYEE_EDUCATION_CREATE, PERMISSIONS.EMPLOYEE_EDUCATION_MANAGE_ANY)}
-          canEdit={access(PERMISSIONS.EMPLOYEE_EDUCATION_UPDATE, PERMISSIONS.EMPLOYEE_EDUCATION_MANAGE_ANY)}
+          canCreate={access(PERMISSIONS.EMPLOYEE_SELF, PERMISSIONS.EMPLOYEE_MANAGE)}
+          canEdit={access(PERMISSIONS.EMPLOYEE_SELF, PERMISSIONS.EMPLOYEE_MANAGE)}
         />
       )}
       {currentTab === 'work' && (
         <WorkHistoryTab
           employeeId={targetEmployeeId}
-          canCreate={access(PERMISSIONS.WORK_HISTORY_CREATE, PERMISSIONS.EMPLOYEE_WORK_HISTORY_MANAGE_ANY)}
-          canEdit={access(PERMISSIONS.WORK_HISTORY_UPDATE, PERMISSIONS.EMPLOYEE_WORK_HISTORY_MANAGE_ANY)}
+          canCreate={access(PERMISSIONS.EMPLOYEE_MANAGE, PERMISSIONS.EMPLOYEE_MANAGE)}
+          canEdit={access(PERMISSIONS.EMPLOYEE_MANAGE, PERMISSIONS.EMPLOYEE_MANAGE)}
         />
       )}
       {currentTab === 'documents' && (
         <DocumentsTab
           employeeId={targetEmployeeId}
-          canUpload={access(PERMISSIONS.DOCUMENT_UPLOAD, PERMISSIONS.DOCUMENT_MANAGE)}
-          canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_DELETE)}
+          canUpload={access(PERMISSIONS.DOCUMENT_SELF, PERMISSIONS.DOCUMENT_MANAGE)}
+          canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_MANAGE)}
           canVerify={hasPermission(PERMISSIONS.DOCUMENT_MANAGE)}
         />
       )}

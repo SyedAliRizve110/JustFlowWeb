@@ -88,7 +88,7 @@ export function AppRouter() {
               path="/attendance"
               element={
                 <RequirePermission
-                  anyOf={[PERMISSIONS.ATTENDENCE_CLOCK_IN, PERMISSIONS.ATTENDENCE_LIST]}
+                  anyOf={[PERMISSIONS.ATTENDANCE_SELF, PERMISSIONS.ATTENDANCE_MANAGE]}
                 >
                   <AttendancePage />
                 </RequirePermission>
@@ -99,10 +99,10 @@ export function AppRouter() {
               element={
                 <RequirePermission
                   anyOf={[
-                    PERMISSIONS.LEAVE_REQUEST_GET,
-                    PERMISSIONS.LEAVE_REQUEST_APPLY,
-                    PERMISSIONS.LEAVE_BALANCE_GET,
-                    PERMISSIONS.HOLIDAY_LIST,
+                    PERMISSIONS.LEAVE_SELF,
+                    PERMISSIONS.LEAVE_MANAGE,
+                    PERMISSIONS.HOLIDAY_VIEW,
+                    PERMISSIONS.HOLIDAY_MANAGE,
                   ]}
                 >
                   <LeavesPage />
@@ -115,7 +115,7 @@ export function AppRouter() {
               path="/my-team"
               element={
                 <RequirePermission
-                  anyOf={[PERMISSIONS.LEAVE_REQUEST_MANAGER, PERMISSIONS.ATTENDENCE_ACTIVE]}
+                  anyOf={[PERMISSIONS.TEAM_MANAGE, PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.LEAVE_MANAGE]}
                 >
                   <MyTeamPage />
                 </RequirePermission>
@@ -124,7 +124,9 @@ export function AppRouter() {
             <Route
               path="/directory"
               element={
-                <RequirePermission permission={PERMISSIONS.EMPLOYEE_LIST}>
+                <RequirePermission
+                  anyOf={[PERMISSIONS.EMPLOYEE_DIRECTORY, PERMISSIONS.EMPLOYEE_MANAGE]}
+                >
                   <DirectoryPage />
                 </RequirePermission>
               }
@@ -133,12 +135,7 @@ export function AppRouter() {
               path="/organization"
               element={
                 <RequirePermission
-                  anyOf={[
-                    PERMISSIONS.BRANCH_LIST,
-                    PERMISSIONS.DEPARTMENT_LIST,
-                    PERMISSIONS.DEPARTMENT_GET,
-                    PERMISSIONS.DESIGNATION_LIST,
-                  ]}
+                  anyOf={[PERMISSIONS.ORGANIZATION_VIEW, PERMISSIONS.ORGANIZATION_MANAGE]}
                 >
                   <OrganizationPage />
                 </RequirePermission>
@@ -148,16 +145,7 @@ export function AppRouter() {
               path="/leave-admin"
               element={
                 <RequirePermission
-                  anyOf={[
-                    PERMISSIONS.LEAVE_TYPE_MANAGE,
-                    PERMISSIONS.LEAVE_BALANCE_INITIALIZE,
-                    PERMISSIONS.LEAVE_BALANCE_LIST,
-                    PERMISSIONS.LEAVE_BALANCE_ADJUST,
-                    PERMISSIONS.LEAVE_REQUEST_LIST,
-                    PERMISSIONS.HOLIDAY_CREATE,
-                    PERMISSIONS.HOLIDAY_UPDATE,
-                    PERMISSIONS.HOLIDAY_DELETE,
-                  ]}
+                  anyOf={[PERMISSIONS.LEAVE_MANAGE, PERMISSIONS.HOLIDAY_MANAGE]}
                 >
                   <LeaveAdminPage />
                 </RequirePermission>
@@ -166,14 +154,7 @@ export function AppRouter() {
             <Route
               path="/leave-admin/employee/:employeeId"
               element={
-                <RequirePermission
-                  anyOf={[
-                    PERMISSIONS.LEAVE_BALANCE_INITIALIZE,
-                    PERMISSIONS.LEAVE_BALANCE_LIST,
-                    PERMISSIONS.LEAVE_BALANCE_ADJUST,
-                    PERMISSIONS.LEAVE_BALANCE_ADD,
-                  ]}
-                >
+                <RequirePermission permission={PERMISSIONS.LEAVE_MANAGE}>
                   <EmployeeLeaveBalancesPage />
                 </RequirePermission>
               }
@@ -182,7 +163,7 @@ export function AppRouter() {
               path="/roles-access"
               element={
                 <RequirePermission
-                  anyOf={[PERMISSIONS.ROLE_LIST, PERMISSIONS.PERMISSION_LIST, PERMISSIONS.USER_LIST]}
+                  anyOf={[PERMISSIONS.ROLE_MANAGE, PERMISSIONS.USER_MANAGE]}
                 >
                   <RolesPermissionsPage />
                 </RequirePermission>

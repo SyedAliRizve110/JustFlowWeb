@@ -26,7 +26,7 @@ export function PostComposer({ onCreatePost, isPending }) {
   const [files, setFiles] = useState([]);
   const [error, setError] = useState('');
 
-  if (!hasPermission(PERMISSIONS.POST_CREATE)) return null;
+  if (!hasPermission(PERMISSIONS.POST_POST)) return null;
 
   const handleFilePick = (event) => {
     setError('');

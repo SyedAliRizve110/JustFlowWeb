@@ -7,8 +7,8 @@ import { queryKeys } from '@/shared/lib/queryKeys';
 export function useTodayAttendance(employeeId) {
   const { hasAnyPermission } = useAuth();
   const canRead = hasAnyPermission([
-    PERMISSIONS.ATTENDENCE_CLOCK_IN,
-    PERMISSIONS.ATTENDENCE_LIST,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.ATTENDANCE_SELF,
   ]);
 
   return useQuery({

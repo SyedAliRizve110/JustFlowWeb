@@ -45,7 +45,7 @@ export function CommentSection({
     queryFn: () => getCommentsApi(postId),
   });
 
-  const canComment = hasPermission(PERMISSIONS.POST_COMMENT);
+  const canComment = hasPermission(PERMISSIONS.POST_POST);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -77,7 +77,7 @@ export function CommentSection({
               String(comment.userId).toLowerCase() === String(user.userId).toLowerCase();
             const canDeleteThisComment =
               Boolean(onDeleteComment) &&
-              (hasPermission(PERMISSIONS.POST_COMMENT) || hasPermission(PERMISSIONS.POST_MODERATE)) &&
+              (hasPermission(PERMISSIONS.POST_POST) || hasPermission(PERMISSIONS.POST_MODERATE)) &&
               canModerateOrOwnItem({
                 authorUserId: comment.userId,
                 currentUserId: user?.userId,

@@ -6,7 +6,7 @@ import { queryKeys } from '@/shared/lib/queryKeys';
 
 export function useHolidays(params = {}) {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.HOLIDAY_LIST);
+  const canView = hasPermission(PERMISSIONS.HOLIDAY_VIEW);
 
   return useQuery({
     queryKey: queryKeys.holidays.list(params),

@@ -28,15 +28,17 @@ export function RolesPermissionsPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
 
-  const canRoles = hasPermission(PERMISSIONS.ROLE_LIST);
-  const canUsers = hasPermission(PERMISSIONS.USER_LIST);
-  const canCreateRole = hasPermission(PERMISSIONS.ROLE_CREATE);
-  const canUpdateRole = hasPermission(PERMISSIONS.ROLE_UPDATE);
-  const canRoleStatus = hasPermission(PERMISSIONS.ROLE_STATUS);
-  const canRoleGet = hasPermission(PERMISSIONS.ROLE_GET);
-  const canAssignPerm = hasPermission(PERMISSIONS.ROLE_ASSIGN_PERMISSION);
-  const canAssignUser = hasPermission(PERMISSIONS.ROLE_ASSIGN_USER);
-  const canUserStatus = hasPermission(PERMISSIONS.USER_STATUS);
+  const canRoleManage = hasPermission(PERMISSIONS.ROLE_MANAGE);
+  const canUserManage = hasPermission(PERMISSIONS.USER_MANAGE);
+  const canRoles = canRoleManage;
+  const canUsers = canUserManage;
+  const canCreateRole = canRoleManage;
+  const canUpdateRole = canRoleManage;
+  const canRoleStatus = canRoleManage;
+  const canRoleGet = canRoleManage;
+  const canAssignPerm = canRoleManage;
+  const canAssignUser = canUserManage;
+  const canUserStatus = canUserManage;
 
   const tabs = [
     ...(canRoles ? [{ key: 'roles', label: 'Roles & Permissions' }] : []),

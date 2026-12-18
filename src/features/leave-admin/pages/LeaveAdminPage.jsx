@@ -44,23 +44,15 @@ export function LeaveAdminPage() {
   const currentYear = new Date().getFullYear();
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  const canRequests = hasPermission(PERMISSIONS.LEAVE_REQUEST_LIST);
-  const canApprove = hasPermission(PERMISSIONS.LEAVE_REQUEST_APPROVE);
-  const canReject = hasPermission(PERMISSIONS.LEAVE_REQUEST_REJECT);
-  const canBalances =
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_LIST) ||
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_GET) ||
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_INITIALIZE) ||
-    hasPermission(PERMISSIONS.LEAVE_BALANCE_ADJUST);
-  const canInitBalances = hasPermission(PERMISSIONS.LEAVE_BALANCE_INITIALIZE);
-  const canLeaveTypes =
-    hasPermission(PERMISSIONS.LEAVE_TYPE_MANAGE) || hasPermission(PERMISSIONS.LEAVE_TYPE_GET);
-  const canManageLeaveTypes = hasPermission(PERMISSIONS.LEAVE_TYPE_MANAGE);
-  const canHolidays =
-    hasPermission(PERMISSIONS.HOLIDAY_LIST) ||
-    hasPermission(PERMISSIONS.HOLIDAY_CREATE) ||
-    hasPermission(PERMISSIONS.HOLIDAY_UPDATE) ||
-    hasPermission(PERMISSIONS.HOLIDAY_DELETE);
+  const canManageLeaves = hasPermission(PERMISSIONS.LEAVE_MANAGE);
+  const canRequests = canManageLeaves;
+  const canApprove = canManageLeaves;
+  const canReject = canManageLeaves;
+  const canBalances = canManageLeaves;
+  const canInitBalances = canManageLeaves;
+  const canLeaveTypes = canManageLeaves;
+  const canManageLeaveTypes = canManageLeaves;
+  const canHolidays = hasPermission(PERMISSIONS.HOLIDAY_MANAGE);
 
   const tabs = [
     ...(canRequests ? [{ key: 'requests', label: 'Leave Requests' }] : []),
@@ -516,9 +508,9 @@ export function LeaveAdminPage() {
 
       {activeTab === 'holidays' && canHolidays && (
         <HolidaysAdminPanel
-          canCreate={hasPermission(PERMISSIONS.HOLIDAY_CREATE)}
-          canUpdate={hasPermission(PERMISSIONS.HOLIDAY_UPDATE)}
-          canDelete={hasPermission(PERMISSIONS.HOLIDAY_DELETE)}
+          canCreate={hasPermission(PERMISSIONS.HOLIDAY_MANAGE)}
+          canUpdate={hasPermission(PERMISSIONS.HOLIDAY_MANAGE)}
+          canDelete={hasPermission(PERMISSIONS.HOLIDAY_MANAGE)}
         />
       )}
 

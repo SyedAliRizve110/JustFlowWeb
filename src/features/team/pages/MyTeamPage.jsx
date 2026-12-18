@@ -16,9 +16,9 @@ export function MyTeamPage() {
   const { user, hasPermission } = useAuth();
   const managerId = user?.employeeId;
 
-  const canManager = hasPermission(PERMISSIONS.LEAVE_REQUEST_MANAGER);
-  const canRoster = hasPermission(PERMISSIONS.EMPLOYEE_LIST);
-  const canActive = hasPermission(PERMISSIONS.ATTENDENCE_ACTIVE);
+  const canManager = hasPermission(PERMISSIONS.TEAM_MANAGE) || hasPermission(PERMISSIONS.LEAVE_MANAGE);
+  const canRoster = hasPermission(PERMISSIONS.EMPLOYEE_DIRECTORY) || hasPermission(PERMISSIONS.EMPLOYEE_MANAGE);
+  const canActive = hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
 
   const [tab, setTab] = useState('today');
   const [activeOpen, setActiveOpen] = useState(false);
@@ -33,8 +33,8 @@ export function MyTeamPage() {
     canAccessEmployeeResource({
       targetEmployeeId: empId,
       currentEmployeeId: user?.employeeId,
-      actionPermission: PERMISSIONS.EMPLOYEE_GET,
-      manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE_ANY,
+      actionPermission: PERMISSIONS.EMPLOYEE_SELF,
+      manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE,
       hasPermission,
     });
 

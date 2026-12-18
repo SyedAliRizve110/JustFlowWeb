@@ -23,12 +23,12 @@ export function LeaveRequestsTable({ employeeId }) {
   const { data: history = [], isLoading: loadingHistory } = useLeaveHistory(employeeId, year);
   const { cancelLeave, isCancelling } = useLeaveActions();
 
-  const hasManageAny = hasPermission(PERMISSIONS.LEAVE_REQUEST_MANAGE_ANY);
+  const hasManageAny = hasPermission(PERMISSIONS.LEAVE_MANAGE);
   const canCancelResource = canAccessEmployeeResource({
     targetEmployeeId: employeeId,
     currentEmployeeId: user?.employeeId,
-    actionPermission: PERMISSIONS.LEAVE_REQUEST_CANCEL,
-    manageAnyPermission: PERMISSIONS.LEAVE_REQUEST_MANAGE_ANY,
+    actionPermission: PERMISSIONS.LEAVE_SELF,
+    manageAnyPermission: PERMISSIONS.LEAVE_MANAGE,
     hasPermission,
   });
 

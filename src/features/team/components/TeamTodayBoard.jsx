@@ -34,8 +34,8 @@ export function TeamTodayBoard({ managerId }) {
     canAccessEmployeeResource({
       targetEmployeeId: empId,
       currentEmployeeId: user?.employeeId,
-      actionPermission: PERMISSIONS.EMPLOYEE_GET,
-      manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE_ANY,
+      actionPermission: PERMISSIONS.EMPLOYEE_SELF,
+      manageAnyPermission: PERMISSIONS.EMPLOYEE_MANAGE,
       hasPermission,
     });
 

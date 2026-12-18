@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, SkeletonCard } from '@/shared/ui';
 
 export function QuickLeaveSnapshot() {
   const { user, hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.LEAVE_BALANCE_GET);
+  const canView = hasPermission(PERMISSIONS.LEAVE_SELF);
   const { data: balances = [], isLoading } = useLeaveBalances(user?.employeeId);
 
   if (!canView) return null;

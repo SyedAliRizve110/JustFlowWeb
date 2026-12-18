@@ -28,7 +28,7 @@ export function AttendanceLogsTable({ employeeId }) {
   const pageSize = 15;
   const today = toISODate();
 
-  const canList = hasPermission(PERMISSIONS.ATTENDENCE_LIST);
+  const canList = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
   const queryParams = { employeeId, date: dateFilter || null };
 
   const { data, isLoading, isError, error } = useQuery({

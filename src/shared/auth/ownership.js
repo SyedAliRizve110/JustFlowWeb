@@ -11,7 +11,7 @@ export function isSelfEmployee(targetEmployeeId, currentEmployeeId) {
 
 /**
  * Mirrors EmpoAPI OwnershipGuard.EnsureSelfOrPermission:
- * caller must hold `actionPermission` AND either own the record or hold `manageAnyPermission`.
+ * caller must hold `manageAnyPermission` OR (own the record AND hold `actionPermission`).
  */
 export function canAccessEmployeeResource({
   targetEmployeeId,
@@ -21,11 +21,12 @@ export function canAccessEmployeeResource({
   hasPermission,
 }) {
   if (typeof hasPermission !== 'function') return false;
-  if (actionPermission && !hasPermission(actionPermission)) return false;
 
   if (manageAnyPermission && hasPermission(manageAnyPermission)) {
     return true;
   }
+
+  if (actionPermission && !hasPermission(actionPermission)) return false;
 
   return isSelfEmployee(targetEmployeeId, currentEmployeeId);
 }
@@ -34,7 +35,7 @@ export function canAccessEmployeeResource({
  * Mirrors EmpoAPI OwnershipGuard.EnsureCanApproveOrReject:
  * - Self-approval / self-rejection is ALWAYS forbidden (even for Admins).
  * - Request must be Pending (status === 1).
- * - Caller must hold LeaveRequest.Approve or LeaveRequest.Reject.
+ * - Caller must hold Team.Manage (for reportees) or Leave.Manage (any).
  */
 export function canActOnLeaveRequest({ leave, currentEmployeeId, hasPermission }) {
   if (!leave || typeof hasPermission !== 'function') return false;
@@ -42,8 +43,8 @@ export function canActOnLeaveRequest({ leave, currentEmployeeId, hasPermission }
   if (isSelfEmployee(leave.employeeId, currentEmployeeId)) return false;
 
   return (
-    hasPermission(PERMISSIONS.LEAVE_REQUEST_APPROVE) ||
-    hasPermission(PERMISSIONS.LEAVE_REQUEST_REJECT)
+    hasPermission(PERMISSIONS.TEAM_MANAGE) ||
+    hasPermission(PERMISSIONS.LEAVE_MANAGE)
   );
 }
 

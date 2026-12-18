@@ -10,8 +10,8 @@ export function useLeaveBalances(employeeId, year = new Date().getFullYear()) {
   const canRead = canAccessEmployeeResource({
     targetEmployeeId: employeeId,
     currentEmployeeId: user?.employeeId,
-    actionPermission: PERMISSIONS.LEAVE_BALANCE_GET,
-    manageAnyPermission: PERMISSIONS.LEAVE_BALANCE_MANAGE_ANY,
+    actionPermission: PERMISSIONS.LEAVE_SELF,
+    manageAnyPermission: PERMISSIONS.LEAVE_MANAGE,
     hasPermission,
   });
 

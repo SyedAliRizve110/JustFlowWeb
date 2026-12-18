@@ -14,7 +14,7 @@ export function LeavesPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
-  const canApply = hasPermission(PERMISSIONS.LEAVE_REQUEST_APPLY);
+  const canApply = hasPermission(PERMISSIONS.LEAVE_SELF);
 
   return (
     <div className="space-y-6">

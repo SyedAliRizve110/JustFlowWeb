@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, EmptyState, SkeletonCard } from '@/share
 
 export function HolidaysPanel({ year }) {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.HOLIDAY_LIST);
+  const canView = hasPermission(PERMISSIONS.HOLIDAY_VIEW);
   const { data, isLoading } = useHolidays({ year, pageSize: 100 });
 
   if (!canView) return null;

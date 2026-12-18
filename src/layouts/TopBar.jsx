@@ -10,10 +10,13 @@ import { AttendanceSessionStatus } from '@/shared/lib/enums';
 import { EmployeeAvatar, StatusBadge } from '@/shared/ui';
 
 export function TopBar({ onOpenChangePassword }) {
-  const { user, hasPermission, logout } = useAuth();
+  const { user, hasPermission, hasAnyPermission, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const canSearchEmployees = hasPermission(PERMISSIONS.EMPLOYEE_LIST);
+  const canSearchEmployees = hasAnyPermission([
+    PERMISSIONS.EMPLOYEE_DIRECTORY,
+    PERMISSIONS.EMPLOYEE_MANAGE,
+  ]);
 
   const { data: todaySessions = [] } = useTodayAttendance(user?.employeeId);
   const activeSession = todaySessions.find(

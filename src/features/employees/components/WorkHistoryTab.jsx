@@ -26,10 +26,10 @@ export function WorkHistoryTab({ employeeId, canCreate, canEdit }) {
   const [form, setForm] = useState(EMPTY_WH);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const canListBranches = hasPermission(PERMISSIONS.BRANCH_LIST);
+  const canListBranches = hasPermission(PERMISSIONS.ORGANIZATION_VIEW);
   const canListDepts =
-    hasPermission(PERMISSIONS.DEPARTMENT_LIST) || hasPermission(PERMISSIONS.DEPARTMENT_GET);
-  const canListDesigs = hasPermission(PERMISSIONS.DESIGNATION_LIST);
+    hasPermission(PERMISSIONS.ORGANIZATION_VIEW) || hasPermission(PERMISSIONS.ORGANIZATION_VIEW);
+  const canListDesigs = hasPermission(PERMISSIONS.ORGANIZATION_VIEW);
 
   const { data: branches = [] } = useQuery({
     queryKey: queryKeys.organization.branchesList({ pageSize: 100 }),

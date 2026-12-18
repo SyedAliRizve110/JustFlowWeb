@@ -11,7 +11,7 @@ const FEED_PAGE_SIZE = 10;
 
 export function MediaFeedList() {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.POST_VIEW);
+  const canView = hasPermission(PERMISSIONS.POST_POST);
 
   const {
     data,

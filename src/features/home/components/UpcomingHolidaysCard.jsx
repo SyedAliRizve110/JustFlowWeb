@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, SkeletonCard } from '@/shared/ui';
 
 export function UpcomingHolidaysCard() {
   const { hasPermission } = useAuth();
-  const canView = hasPermission(PERMISSIONS.HOLIDAY_LIST);
+  const canView = hasPermission(PERMISSIONS.HOLIDAY_VIEW);
   const currentYear = new Date().getFullYear();
 
   const { data, isLoading } = useHolidays({ year: currentYear, pageSize: 50 });
