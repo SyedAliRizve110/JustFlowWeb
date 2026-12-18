@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, Clock, KeyRound, LogOut, UserCircle } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
@@ -11,6 +11,7 @@ import { EmployeeAvatar, StatusBadge } from '@/shared/ui';
 
 export function TopBar({ onOpenChangePassword }) {
   const { user, hasPermission, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const canSearchEmployees = hasPermission(PERMISSIONS.EMPLOYEE_LIST);
 
@@ -118,6 +119,7 @@ export function TopBar({ onOpenChangePassword }) {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
+                    navigate('/login', { replace: true, state: null });
                     logout();
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"

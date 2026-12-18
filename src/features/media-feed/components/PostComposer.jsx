@@ -11,11 +11,18 @@ import {
 } from '@/shared/lib/fileValidators';
 import { Button, Card, CardContent } from '@/shared/ui';
 
+const POST_TYPE_OPTIONS = [
+  { value: 'General', label: 'General', emoji: '' },
+  { value: 'Announcement', label: 'Announcement', emoji: '📢' },
+  { value: 'Celebration', label: 'Celebration', emoji: '🎉' },
+];
+
 export function PostComposer({ onCreatePost, isPending }) {
   const { user, hasPermission } = useAuth();
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const [text, setText] = useState('');
+  const [postType, setPostType] = useState('General');
   const [files, setFiles] = useState([]);
   const [error, setError] = useState('');
 
@@ -73,8 +80,9 @@ export function PostComposer({ onCreatePost, isPending }) {
     }
 
     try {
-      await onCreatePost({ text, mediaFiles: files });
+      await onCreatePost({ text, mediaFiles: files, postType });
       setText('');
+      setPostType('General');
       setFiles([]);
     } catch (err) {
       setError(err?.message || 'Unable to publish post.');
@@ -126,6 +134,28 @@ export function PostComposer({ onCreatePost, isPending }) {
               ))}
             </div>
           )}
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {POST_TYPE_OPTIONS.map((option) => {
+              const selected = postType === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setPostType(option.value)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    selected
+                      ? 'border-aqua-600 bg-aqua-50 text-aqua-800'
+                      : 'border-hairline bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {option.emoji && <span aria-hidden="true">{option.emoji}</span>}
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2">

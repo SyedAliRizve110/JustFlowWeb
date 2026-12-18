@@ -70,7 +70,7 @@ export function DirectoryPage() {
   });
 
   const canCreate = hasPermission(PERMISSIONS.EMPLOYEE_CREATE);
-  const canUpdate = hasPermission(PERMISSIONS.EMPLOYEE_UPDATE);
+  const canToggleStatus = hasPermission(PERMISSIONS.EMPLOYEE_MANAGE_ANY);
 
   const columns = [
     {
@@ -87,10 +87,16 @@ export function DirectoryPage() {
         });
         return (
           <div className="flex items-center gap-2.5">
-            <EmployeeAvatar employeeId={emp.id} name={name} size="sm" />
+            {canView ? (
+              <Link to={`/employees/${emp.id}`} className="shrink-0">
+                <EmployeeAvatar employeeId={emp.id} name={name} size="sm" />
+              </Link>
+            ) : (
+              <EmployeeAvatar employeeId={emp.id} name={name} size="sm" />
+            )}
             <div className="min-w-0">
               {canView ? (
-                <Link to={`/employees/${emp.id}`} className="font-semibold text-slate-900 hover:text-aqua-700">{name}</Link>
+                <Link to={`/employees/${emp.id}`} className="font-semibold text-slate-900 hover:text-aqua-700 hover:underline">{name}</Link>
               ) : (
                 <span className="font-semibold text-slate-900">{name}</span>
               )}
@@ -111,7 +117,7 @@ export function DirectoryPage() {
         </StatusBadge>
       ),
     },
-    ...(canUpdate || canManageDocs ? [{
+    ...(canToggleStatus || canManageDocs ? [{
       header: 'Actions',
       cell: ({ row }) => {
         const emp = row.original;
@@ -123,7 +129,7 @@ export function DirectoryPage() {
                 <FileCheck className="mr-1 h-3.5 w-3.5 text-aqua-600" /> Documents
               </Button>
             )}
-            {canUpdate && !isSelf && (
+            {canToggleStatus && !isSelf && (
               <Button size="sm" variant="secondary" onClick={() => setStatusTarget(emp)}>
                 {emp.isActive ? 'Deactivate' : 'Activate'}
               </Button>
@@ -205,7 +211,7 @@ export function DirectoryPage() {
           <DocumentsTab
             employeeId={docTarget.id}
             canUpload={false}
-            canDelete={hasPermission(PERMISSIONS.DOCUMENT_DELETE)}
+            canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_DELETE)}
             canVerify={true}
           />
         )}

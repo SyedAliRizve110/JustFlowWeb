@@ -36,6 +36,11 @@ const OrganizationPage = lazy(() =>
 const LeaveAdminPage = lazy(() =>
   import('@/features/leave-admin/pages/LeaveAdminPage').then((m) => ({ default: m.LeaveAdminPage }))
 );
+const EmployeeLeaveBalancesPage = lazy(() =>
+  import('@/features/leave-admin/pages/EmployeeLeaveBalancesPage').then((m) => ({
+    default: m.EmployeeLeaveBalancesPage,
+  }))
+);
 const RolesPermissionsPage = lazy(() =>
   import('@/features/rbac/pages/RolesPermissionsPage').then((m) => ({ default: m.RolesPermissionsPage }))
 );
@@ -129,15 +134,31 @@ export function AppRouter() {
                 <RequirePermission
                   anyOf={[
                     PERMISSIONS.LEAVE_TYPE_MANAGE,
-                    PERMISSIONS.LEAVE_TYPE_GET,
                     PERMISSIONS.LEAVE_BALANCE_INITIALIZE,
                     PERMISSIONS.LEAVE_BALANCE_LIST,
+                    PERMISSIONS.LEAVE_BALANCE_ADJUST,
                     PERMISSIONS.LEAVE_REQUEST_LIST,
                     PERMISSIONS.HOLIDAY_CREATE,
-                    PERMISSIONS.HOLIDAY_LIST,
+                    PERMISSIONS.HOLIDAY_UPDATE,
+                    PERMISSIONS.HOLIDAY_DELETE,
                   ]}
                 >
                   <LeaveAdminPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/leave-admin/employee/:employeeId"
+              element={
+                <RequirePermission
+                  anyOf={[
+                    PERMISSIONS.LEAVE_BALANCE_INITIALIZE,
+                    PERMISSIONS.LEAVE_BALANCE_LIST,
+                    PERMISSIONS.LEAVE_BALANCE_ADJUST,
+                    PERMISSIONS.LEAVE_BALANCE_ADD,
+                  ]}
+                >
+                  <EmployeeLeaveBalancesPage />
                 </RequirePermission>
               }
             />

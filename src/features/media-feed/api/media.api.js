@@ -7,10 +7,13 @@ export async function getFeedApi({ pageNumber = 1, pageSize = 10 } = {}) {
   return data;
 }
 
-export async function createPostApi({ text = '', mediaFiles = [] }) {
+export async function createPostApi({ text = '', mediaFiles = [], postType = 'General' }) {
   const formData = new FormData();
   if (text && text.trim()) {
     formData.append('text', text.trim());
+  }
+  if (postType) {
+    formData.append('postType', postType);
   }
   for (const file of mediaFiles) {
     formData.append('mediaFiles', file);
@@ -48,4 +51,9 @@ export async function deleteCommentApi({ postId, commentId }) {
 export async function deletePostApi(postId) {
   await mediaHttp.delete(`/api/post/${postId}`);
   return null;
+}
+
+export async function togglePinPostApi(postId) {
+  const { data } = await mediaHttp.patch(`/api/post/${postId}/pin`);
+  return data;
 }

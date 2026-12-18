@@ -1,16 +1,3 @@
-// TODO (Track 2B Sync): Remove EmployeeRoleEnum once EmployeeRole column is dropped alongside HolidayEntity migration.
-export const EmployeeRoleEnum = Object.freeze({
-  Admin: 1,
-  Manager: 2,
-  Employee: 3,
-});
-
-export const EMPLOYEE_ROLE_LABELS = Object.freeze({
-  [EmployeeRoleEnum.Admin]: 'Admin',
-  [EmployeeRoleEnum.Manager]: 'Manager',
-  [EmployeeRoleEnum.Employee]: 'Employee',
-});
-
 export const AttendanceSessionStatus = Object.freeze({
   Active: 0,
   InActive: 1,

@@ -28,6 +28,8 @@ export function MediaFeedList() {
     isCreatingPost,
     updatePost,
     isUpdatingPost,
+    togglePinPost,
+    isTogglingPin,
     toggleLike,
     isPostLiking,
     addComment,
@@ -70,6 +72,8 @@ export function MediaFeedList() {
                 isLiking={isPostLiking(post.id)}
                 onUpdatePost={updatePost}
                 isUpdating={isUpdatingPost}
+                onTogglePin={togglePinPost}
+                isTogglingPin={isTogglingPin}
                 onAddComment={addComment}
                 isAddingComment={isAddingComment}
                 onDeleteComment={deleteComment}

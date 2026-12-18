@@ -273,3 +273,14 @@ CONCURRENT EXECUTION ROADMAP (v2.0.0 · Direct 2-Service Architecture)
 1. Both `EmpoAPI` ([Implentation.md](file:///c:/Users/aliri/source/repos/EmpoAPI/Architecture/Implentation.md) Part 1 + Track 2A + Track 2B) and `JustFlowWeb` pass all **3 Sync & User Review Checkpoints** seamlessly.
 2. Users sign in with full session lifecycle (`login`, silent `refresh-token`, `change-password`, email OTP reset, `logout`), permission-filtered navigation, and server-mirrored ownership safety.
 3. Keka-style Home (`/`), Attendance, Cloudinary Media Feed, Leaves, Profile Vault, Team Board, Org CRUD, HR Leave Governance, and RBAC Matrix run responsively across desktop and mobile viewports with 100% passing unit, MSW integration, and Playwright E2E suites.
+
+---
+
+## 12. Role Dropdown (`roleId`) & `EmployeeRoleEnum` Removal
+
+- [x] **Employee Onboarding Dropdown (`src/features/directory/components/CreateEmployeeDrawer.jsx`):**
+  - Replaced the `employeeRole` (`EmployeeRoleEnum`) select field with a required `roleId` **Access Role** dropdown fetched from `POST /api/role/list` (requires `Role.List` permission).
+- [x] **Remove `EmployeeRoleEnum` Across Frontend:**
+  - `src/shared/lib/enums.js`: removed `EmployeeRoleEnum` and `EMPLOYEE_ROLE_LABELS`.
+  - `src/features/employees/components/OverviewTab.jsx`: removed `employeeRole` from update payload.
+  - `src/features/employees/components/ProfileHeaderCard.jsx`: removed `EMPLOYEE_ROLE_LABELS[employee.employeeRole]` badge.

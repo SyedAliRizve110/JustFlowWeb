@@ -10,7 +10,6 @@ import {
 } from '@/features/employees/api/profilePicture.api';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { normalizeApiError } from '@/shared/api/errorNormalizer';
-import { EMPLOYEE_ROLE_LABELS } from '@/shared/lib/enums';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, Card, CardContent, ConfirmDialog, EmployeeAvatar, StatusBadge } from '@/shared/ui';
 
@@ -24,7 +23,7 @@ export function ProfileHeaderCard({ employee, isSelf }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
-  const canToggleStatus = Boolean(employee?.id) && !isSelf && hasPermission(PERMISSIONS.EMPLOYEE_UPDATE);
+  const canToggleStatus = Boolean(employee?.id) && !isSelf && hasPermission(PERMISSIONS.EMPLOYEE_MANAGE_ANY);
   const canUploadPhoto =
     Boolean(employee?.id) &&
     hasPermission(PERMISSIONS.PROFILE_PICTURE_UPLOAD) &&
@@ -128,11 +127,6 @@ export function ProfileHeaderCard({ employee, isSelf }) {
                 <StatusBadge variant={employee?.isActive ? 'success' : 'neutral'}>
                   {employee?.isActive ? 'Active' : 'Inactive'}
                 </StatusBadge>
-                {employee?.employeeRole && EMPLOYEE_ROLE_LABELS[employee.employeeRole] && (
-                  <StatusBadge variant="neutral">
-                    {EMPLOYEE_ROLE_LABELS[employee.employeeRole]}
-                  </StatusBadge>
-                )}
               </div>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
                 <Mail className="h-3.5 w-3.5 text-slate-400" />

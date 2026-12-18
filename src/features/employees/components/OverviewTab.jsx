@@ -44,7 +44,6 @@ export function OverviewTab({ employee, canEdit }) {
         email: form.email.trim(),
         dateOfBirth: form.dateOfBirth,
         isActive: employee.isActive,
-        employeeRole: employee.employeeRole,
         addressId: employee.addressId,
         address: {
           id: employee.address?.id || employee.addressId,

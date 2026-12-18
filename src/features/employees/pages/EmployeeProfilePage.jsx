@@ -176,7 +176,7 @@ export function EmployeeProfilePage() {
         <DocumentsTab
           employeeId={targetEmployeeId}
           canUpload={access(PERMISSIONS.DOCUMENT_UPLOAD, PERMISSIONS.DOCUMENT_MANAGE)}
-          canDelete={access(PERMISSIONS.DOCUMENT_DELETE, PERMISSIONS.DOCUMENT_MANAGE)}
+          canDelete={hasPermission(PERMISSIONS.DOCUMENT_MANAGE) || hasPermission(PERMISSIONS.DOCUMENT_DELETE)}
           canVerify={hasPermission(PERMISSIONS.DOCUMENT_MANAGE)}
         />
       )}

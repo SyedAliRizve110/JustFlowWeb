@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Power, Search, UserCog } from 'lucide-react';
 import {
@@ -101,15 +102,27 @@ export function UsersTable({ canAssignRole = false, canUpdateStatus = false }) {
       header: 'User / Employee',
       cell: ({ row }) => {
         const displayName = row.original.employeeName || row.original.userName || '—';
+        const empId = row.original.employeeId;
         return (
           <div className="flex items-center gap-2.5">
-            <EmployeeAvatar
-              employeeId={row.original.employeeId}
-              name={displayName}
-              size="sm"
-            />
+            {empId ? (
+              <Link to={`/employees/${empId}`} className="shrink-0">
+                <EmployeeAvatar employeeId={empId} name={displayName} size="sm" />
+              </Link>
+            ) : (
+              <EmployeeAvatar employeeId={null} name={displayName} size="sm" />
+            )}
             <div className="min-w-0">
-              <p className="truncate font-semibold text-slate-900">{displayName}</p>
+              {empId ? (
+                <Link
+                  to={`/employees/${empId}`}
+                  className="block truncate font-semibold text-slate-900 hover:text-aqua-700 hover:underline"
+                >
+                  {displayName}
+                </Link>
+              ) : (
+                <p className="truncate font-semibold text-slate-900">{displayName}</p>
+              )}
               <p className="truncate text-[11px] text-slate-400">{row.original.email}</p>
             </div>
           </div>

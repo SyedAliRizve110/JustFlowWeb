@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { PERMISSIONS } from '@/app/permissions';
 import { createEmployeeApi } from '@/features/employees/api/employees.api';
-import { EmployeeRoleEnum } from '@/shared/lib/enums';
+import { getRoleListApi } from '@/features/rbac/api/rbac.api';
+import { useAuth } from '@/shared/auth/AuthContext';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, FormDrawer } from '@/shared/ui';
 
@@ -14,7 +16,7 @@ const schema = z.object({
   lastName: z.string().trim().min(1, 'Required').max(100, 'Max 100 chars'),
   email: z.string().trim().email('Valid email required').max(200, 'Max 200 chars'),
   dateOfBirth: z.string().min(1, 'Required'),
-  employeeRole: z.coerce.number().int().min(1).max(3),
+  roleId: z.string().min(1, 'Access role is required'),
   countryCode: z.string().trim().min(1, 'Required').max(3, 'Max 3 chars'),
   number: z.string().trim().min(5, 'Required').max(20, 'Max 20 chars'),
   address1: z.string().trim().min(1, 'Required').max(256, 'Max 256 chars'),
@@ -29,23 +31,47 @@ const inputCls =
   'w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-aqua-600 focus:outline-none';
 
 export function CreateEmployeeDrawer({ open, onOpenChange }) {
+  const { hasPermission } = useAuth();
+  const canListRoles = hasPermission(PERMISSIONS.ROLE_LIST);
   const queryClient = useQueryClient();
   const [createdEmail, setCreatedEmail] = useState('');
   const [serverError, setServerError] = useState('');
+
+  const { data: roleListData, isLoading: rolesLoading } = useQuery({
+    queryKey: ['rbac', 'roles', { isActive: true, pageSize: 100 }],
+    queryFn: () => getRoleListApi({ isActive: true, pageNumber: 1, pageSize: 100 }),
+    enabled: open && canListRoles,
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const roles = roleListData?.collection || [];
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      employeeRole: EmployeeRoleEnum.Employee,
+      roleId: '',
       countryCode: '+91',
       country: 'India',
     },
   });
+
+  const selectedRoleId = watch('roleId');
+
+  useEffect(() => {
+    if (!open || roles.length === 0 || selectedRoleId) return;
+    const defaultRole =
+      roles.find((r) => r.name?.toLowerCase() === 'employee') || roles[0];
+    if (defaultRole?.id) {
+      setValue('roleId', defaultRole.id);
+    }
+  }, [open, roles, selectedRoleId, setValue]);
 
   const mutation = useMutation({
     mutationFn: createEmployeeApi,
@@ -64,7 +90,7 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
       lastName: v.lastName,
       email: v.email,
       dateOfBirth: v.dateOfBirth,
-      employeeRole: v.employeeRole,
+      roleId: v.roleId,
       phone: { countryCode: v.countryCode, number: v.number },
       address: {
         address1: v.address1,
@@ -132,12 +158,22 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
               {errors.dateOfBirth && <p className="mt-0.5 text-[11px] text-rose-600">{errors.dateOfBirth.message}</p>}
             </div>
             <div>
-              <label className="mb-1 block font-medium text-slate-700">Role</label>
-              <select {...register('employeeRole')} className={inputCls}>
-                <option value={EmployeeRoleEnum.Employee}>Employee</option>
-                <option value={EmployeeRoleEnum.Manager}>Manager</option>
-                <option value={EmployeeRoleEnum.Admin}>Admin</option>
-              </select>
+              <label className="mb-1 block font-medium text-slate-700">Access Role</label>
+              {canListRoles ? (
+                <select {...register('roleId')} className={inputCls} disabled={rolesLoading}>
+                  <option value="">{rolesLoading ? 'Loading roles...' : 'Select a role'}</option>
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                  Role.List permission is required to assign a role.
+                </p>
+              )}
+              {errors.roleId && <p className="mt-0.5 text-[11px] text-rose-600">{errors.roleId.message}</p>}
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2.5">

@@ -9,7 +9,7 @@ export function Sidebar({ collapsed, onToggleCollapse }) {
 
   return (
     <aside
-      className={`hidden md:flex md:flex-col md:shrink-0 border-r border-hairline bg-surface transition-[width] duration-200 ${
+      className={`hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col md:shrink-0 border-r border-hairline bg-surface transition-[width] duration-200 ${
         collapsed ? 'w-[72px]' : 'w-60'
       }`}
     >

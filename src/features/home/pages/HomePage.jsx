@@ -17,8 +17,8 @@ export function HomePage() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Mobile Priority Stack: Attendance & Team widgets above Feed; Desktop: Sticky Right Rail */}
-        <div className="order-1 space-y-5 lg:order-2 lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
+        {/* Mobile Priority Stack: Attendance & Team widgets above Feed; Desktop: Sticky Independent Right Rail */}
+        <div className="order-1 space-y-5 lg:order-2 lg:col-span-4 lg:sticky lg:top-[76px] lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1">
           <TodayAttendanceWidget />
           <WhoIsOutTodayCard />
           <CelebrationsCard />

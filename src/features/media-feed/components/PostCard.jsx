@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Heart, Link2, MessageSquare, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { Check, Heart, Link2, MessageSquare, MoreVertical, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { CommentSection } from '@/features/media-feed/components/CommentSection';
 import { MediaLightbox } from '@/features/media-feed/components/MediaLightbox';
@@ -10,12 +10,33 @@ import { canModerateOrOwnItem } from '@/shared/auth/ownership';
 import { formatUtcIsoDateTime } from '@/shared/lib/dateUtils';
 import { Button, Card, CardContent, ConfirmDialog, EmployeeAvatar } from '@/shared/ui';
 
+const POST_TYPE_META = {
+  Announcement: {
+    emoji: '📢',
+    label: 'Announcement',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
+  },
+  Celebration: {
+    emoji: '🎉',
+    label: 'Celebration',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  },
+};
+
+function normalizePostType(rawType) {
+  if (rawType === 2 || rawType === '2' || rawType === 'Announcement') return 'Announcement';
+  if (rawType === 3 || rawType === '3' || rawType === 'Celebration') return 'Celebration';
+  return 'General';
+}
+
 export function PostCard({
   post,
   onToggleLike,
   isLiking,
   onUpdatePost,
   isUpdating,
+  onTogglePin,
+  isTogglingPin,
   onAddComment,
   isAddingComment,
   onDeleteComment,
@@ -39,6 +60,7 @@ export function PostCard({
   const authorEmployeeId = post.employeeId || (isOwnPost ? user?.employeeId : null);
 
   const canLike = hasPermission(PERMISSIONS.POST_LIKE);
+  const canModerate = hasPermission(PERMISSIONS.POST_MODERATE);
   const canEdit = isOwnPost && hasPermission(PERMISSIONS.POST_CREATE);
   const canDelete =
     hasPermission(PERMISSIONS.POST_DELETE) &&
@@ -47,6 +69,9 @@ export function PostCard({
       currentUserId: user?.userId,
       hasPermission,
     });
+
+  const postTypeKey = normalizePostType(post.postType);
+  const postTypeBadge = POST_TYPE_META[postTypeKey] || null;
 
   const mediaItems = post.media || [];
   const mediaCount = mediaItems.length;
@@ -76,8 +101,26 @@ export function PostCard({
   };
 
   return (
-    <Card>
+    <Card className={post.isPinned ? 'border-aqua-300/80 ring-1 ring-aqua-500/15' : ''}>
       <CardContent className="p-4 sm:p-5">
+        {(post.isPinned || postTypeBadge) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {post.isPinned && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-aqua-200 bg-aqua-50 px-2.5 py-0.5 text-[11px] font-semibold text-aqua-800">
+                <span aria-hidden="true">📌</span>
+                Pinned
+              </span>
+            )}
+            {postTypeBadge && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${postTypeBadge.badgeClass}`}
+              >
+                <span aria-hidden="true">{postTypeBadge.emoji}</span>
+                {postTypeBadge.label}
+              </span>
+            )}
+          </div>
+        )}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {authorEmployeeId ? (
@@ -130,6 +173,25 @@ export function PostCard({
                     )}
                     {copied ? 'Link copied!' : 'Copy link to post'}
                   </button>
+
+                  {canModerate && onTogglePin && (
+                    <button
+                      type="button"
+                      disabled={isTogglingPin}
+                      onClick={async () => {
+                        setMenuOpen(false);
+                        await onTogglePin(post.id);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      {post.isPinned ? (
+                        <PinOff className="h-3.5 w-3.5 text-aqua-700" />
+                      ) : (
+                        <Pin className="h-3.5 w-3.5 text-aqua-700" />
+                      )}
+                      {post.isPinned ? 'Unpin post' : 'Pin to top'}
+                    </button>
+                  )}
 
                   {canEdit && (
                     <button
