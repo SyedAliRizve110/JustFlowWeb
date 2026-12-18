@@ -6,6 +6,7 @@ import { PERMISSIONS } from '@/app/permissions';
 import { getEmployeesByManagerApi } from '@/features/employees/api/employees.api';
 import { ActiveEmployeesDrawer } from '@/features/team/components/ActiveEmployeesDrawer';
 import { TeamApprovalsList } from '@/features/team/components/TeamApprovalsList';
+import { TeamRegularizationApprovalsList } from '@/features/team/components/TeamRegularizationApprovalsList';
 import { TeamTodayBoard } from '@/features/team/components/TeamTodayBoard';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { canAccessEmployeeResource } from '@/shared/auth/ownership';
@@ -13,14 +14,28 @@ import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, Card, CardContent, EmptyState, PageHeader, SkeletonTable, StatusBadge } from '@/shared/ui';
 
 export function MyTeamPage() {
-  const { user, hasPermission } = useAuth();
+  const { user, hasPermission, hasAnyPermission } = useAuth();
   const managerId = user?.employeeId;
 
-  const canManager = hasPermission(PERMISSIONS.TEAM_MANAGE) || hasPermission(PERMISSIONS.LEAVE_MANAGE);
-  const canRoster = hasPermission(PERMISSIONS.EMPLOYEE_DIRECTORY) || hasPermission(PERMISSIONS.EMPLOYEE_MANAGE);
+  const canToday = hasAnyPermission([PERMISSIONS.TEAM_MANAGE, PERMISSIONS.ATTENDANCE_MANAGE]);
+  const canLeaveApprovals = hasAnyPermission([PERMISSIONS.TEAM_MANAGE, PERMISSIONS.LEAVE_MANAGE]);
+  const canRegApprovals = hasAnyPermission([
+    PERMISSIONS.TEAM_MANAGE,
+    PERMISSIONS.ATTENDANCE_MANAGE,
+    PERMISSIONS.LEAVE_MANAGE,
+  ]);
+  const canRoster = hasAnyPermission([PERMISSIONS.EMPLOYEE_DIRECTORY, PERMISSIONS.EMPLOYEE_MANAGE]);
   const canActive = hasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
 
-  const [tab, setTab] = useState('today');
+  const defaultTab = canToday
+    ? 'today'
+    : canLeaveApprovals
+      ? 'approvals'
+      : canRegApprovals
+        ? 'regularizations'
+        : 'roster';
+
+  const [tab, setTab] = useState(defaultTab);
   const [activeOpen, setActiveOpen] = useState(false);
 
   const { data: roster = [], isLoading: rosterLoading } = useQuery({
@@ -42,7 +57,7 @@ export function MyTeamPage() {
     <div className="space-y-6">
       <PageHeader
         title="My Team"
-        subtitle="Live team attendance, direct reportee roster, and leave approvals."
+        subtitle="Live team attendance, direct reportee roster, leave approvals, and attendance regularizations."
         actions={
           canActive && (
             <Button variant="secondary" onClick={() => setActiveOpen(true)}>
@@ -54,12 +69,23 @@ export function MyTeamPage() {
       />
 
       <div className="flex flex-wrap gap-2 border-b border-hairline pb-3">
-        <Button size="sm" variant={tab === 'today' ? 'primary' : 'secondary'} onClick={() => setTab('today')}>
-          Today&apos;s Status
-        </Button>
-        {canManager && (
+        {canToday && (
+          <Button size="sm" variant={tab === 'today' ? 'primary' : 'secondary'} onClick={() => setTab('today')}>
+            Today&apos;s Status
+          </Button>
+        )}
+        {canLeaveApprovals && (
           <Button size="sm" variant={tab === 'approvals' ? 'primary' : 'secondary'} onClick={() => setTab('approvals')}>
             Leave Approvals
+          </Button>
+        )}
+        {canRegApprovals && (
+          <Button
+            size="sm"
+            variant={tab === 'regularizations' ? 'primary' : 'secondary'}
+            onClick={() => setTab('regularizations')}
+          >
+            Attendance Approvals
           </Button>
         )}
         {canRoster && (
@@ -69,8 +95,9 @@ export function MyTeamPage() {
         )}
       </div>
 
-      {tab === 'today' && <TeamTodayBoard managerId={managerId} />}
-      {tab === 'approvals' && canManager && <TeamApprovalsList managerId={managerId} />}
+      {tab === 'today' && canToday && <TeamTodayBoard managerId={managerId} />}
+      {tab === 'approvals' && canLeaveApprovals && <TeamApprovalsList managerId={managerId} />}
+      {tab === 'regularizations' && canRegApprovals && <TeamRegularizationApprovalsList />}
       {tab === 'roster' && canRoster && (
         <Card>
           <CardContent className="p-4 sm:p-5">

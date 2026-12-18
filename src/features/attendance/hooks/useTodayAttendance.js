@@ -8,7 +8,7 @@ export function useTodayAttendance(employeeId) {
   const { hasAnyPermission } = useAuth();
   const canRead = hasAnyPermission([
     PERMISSIONS.ATTENDANCE_SELF,
-    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.ATTENDANCE_MANAGE,
   ]);
 
   return useQuery({

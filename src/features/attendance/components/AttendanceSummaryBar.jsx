@@ -20,6 +20,9 @@ const MONTHS = [
 ];
 
 export function AttendanceSummaryBar({ employeeId, year, month, onMonthChange }) {
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
+
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.attendance.summary(employeeId, year, month),
     queryFn: () => getAttendanceSummaryApi(employeeId, year, month),
@@ -45,7 +48,19 @@ export function AttendanceSummaryBar({ employeeId, year, month, onMonthChange })
             >
               {MONTHS.map((label, idx) => (
                 <option key={label} value={idx + 1}>
-                  {label} {year}
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Summary year"
+              value={year}
+              onChange={(e) => onMonthChange?.(Number(e.target.value), month)}
+              className="tabular-nums rounded-lg border border-hairline bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-aqua-600 focus:outline-none"
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
                 </option>
               ))}
             </select>

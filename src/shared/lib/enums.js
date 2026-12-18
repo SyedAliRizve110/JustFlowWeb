@@ -3,6 +3,20 @@ export const AttendanceSessionStatus = Object.freeze({
   InActive: 1,
 });
 
+export const RegularizationRequestStatus = Object.freeze({
+  Pending: 0,
+  Approved: 1,
+  Rejected: 2,
+});
+
+export const REGULARIZATION_STATUS_META = Object.freeze({
+  [RegularizationRequestStatus.Pending]: { label: 'Reg. Pending', variant: 'warning' },
+  [RegularizationRequestStatus.Approved]: { label: 'Regularized', variant: 'info' },
+  [RegularizationRequestStatus.Rejected]: { label: 'Reg. Rejected', variant: 'danger' },
+});
+
+export const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
+
 export const LeaveRequestStatus = Object.freeze({
   Pending: 1,
   Approved: 2,

@@ -2,13 +2,26 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PERMISSIONS } from '@/app/permissions';
 import { getAttendanceListApi } from '@/features/attendance/api/attendance.api';
+import { isRealAttendanceRow } from '@/features/attendance/lib/attendanceUtils';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { formatAttendanceTime, toISODate } from '@/shared/lib/dateUtils';
-import { AttendanceSessionStatus } from '@/shared/lib/enums';
+import {
+  AttendanceSessionStatus,
+  RegularizationRequestStatus,
+} from '@/shared/lib/enums';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, Card, CardContent, CardHeader, DataTable, StatusBadge } from '@/shared/ui';
 
 function renderAttendanceStatus(row, today) {
+  if (row.regularizationStatus === RegularizationRequestStatus.Pending) {
+    return <StatusBadge variant="warning">Reg. Pending</StatusBadge>;
+  }
+  if (!isRealAttendanceRow(row) && row.regularizationStatus === RegularizationRequestStatus.Rejected) {
+    return <StatusBadge variant="danger">Reg. Rejected</StatusBadge>;
+  }
+  if (row.isRegularized) {
+    return <StatusBadge variant="info">Regularized</StatusBadge>;
+  }
   if (row.isAutoClockedOut) {
     return <StatusBadge variant="warning">Auto Closed</StatusBadge>;
   }
@@ -21,14 +34,22 @@ function renderAttendanceStatus(row, today) {
   return <StatusBadge variant="success">Active</StatusBadge>;
 }
 
+function renderClockOutText(row) {
+  const isReal = isRealAttendanceRow(row);
+  if (isReal && (row.status === AttendanceSessionStatus.Active || (row.isAutoClockedOut && !row.isRegularized))) {
+    return '—';
+  }
+  return formatAttendanceTime(row.date, row.clockOutTime);
+}
+
 export function AttendanceLogsTable({ employeeId }) {
-  const { hasPermission } = useAuth();
+  const { hasAnyPermission } = useAuth();
   const [dateFilter, setDateFilter] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
   const pageSize = 15;
   const today = toISODate();
 
-  const canList = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
+  const canList = hasAnyPermission([PERMISSIONS.ATTENDANCE_SELF, PERMISSIONS.ATTENDANCE_MANAGE]);
   const queryParams = { employeeId, date: dateFilter || null };
 
   const { data, isLoading, isError, error } = useQuery({
@@ -54,27 +75,29 @@ export function AttendanceLogsTable({ employeeId }) {
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatAttendanceTime(row.original.date, row.original.clockInTime)}
+            {!isRealAttendanceRow(row.original) ? ' (Req)' : ''}
           </span>
         ),
       },
       {
         accessorKey: 'clockOutTime',
         header: 'Clock Out',
-        cell: ({ row }) =>
-          row.original.status === AttendanceSessionStatus.Active || row.original.isAutoClockedOut ? (
+        cell: ({ row }) => {
+          const text = renderClockOutText(row.original);
+          return text === '—' ? (
             <span className="text-slate-400">—</span>
           ) : (
-            <span className="tabular-nums">
-              {formatAttendanceTime(row.original.date, row.original.clockOutTime)}
-            </span>
-          ),
+            <span className="tabular-nums">{text}</span>
+          );
+        },
       },
       {
         accessorKey: 'workedHours',
         header: 'Hours',
         cell: ({ row }) => (
           <span className="tabular-nums font-medium text-slate-800">
-            {row.original.status === AttendanceSessionStatus.InActive
+            {isRealAttendanceRow(row.original) &&
+            row.original.status === AttendanceSessionStatus.InActive
               ? `${row.original.workedHours} hrs`
               : '—'}
           </span>
@@ -151,14 +174,11 @@ export function AttendanceLogsTable({ employeeId }) {
                   <span className="tabular-nums">
                     In: {formatAttendanceTime(row.date, row.clockInTime)}
                   </span>
-                  <span className="tabular-nums">
-                    Out:{' '}
-                    {row.status === AttendanceSessionStatus.Active
-                      ? '—'
-                      : formatAttendanceTime(row.date, row.clockOutTime)}
-                  </span>
+                  <span className="tabular-nums">Out: {renderClockOutText(row)}</span>
                   <span className="tabular-nums font-semibold text-slate-900">
-                    {row.status === AttendanceSessionStatus.InActive ? `${row.workedHours}h` : '—'}
+                    {isRealAttendanceRow(row) && row.status === AttendanceSessionStatus.InActive
+                      ? `${row.workedHours}h`
+                      : '—'}
                   </span>
                 </div>
               </div>

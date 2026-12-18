@@ -1,10 +1,11 @@
 import dayjs from 'dayjs';
+import { DAILY_TARGET_HOURS } from '@/features/attendance/lib/attendanceUtils';
 import { useClockTimer } from '@/shared/hooks/useClockTimer';
 import { AttendanceSessionStatus } from '@/shared/lib/enums';
 import { Card, CardContent } from '@/shared/ui';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const TARGET_SHIFT_SECONDS = 8 * 3600;
+const TARGET_SHIFT_SECONDS = DAILY_TARGET_HOURS * 3600;
 
 export function AttendanceTimingsCard({ todaySessions = [] }) {
   const todayIdx = dayjs().day();
@@ -56,7 +57,7 @@ export function AttendanceTimingsCard({ todaySessions = [] }) {
 
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-700">Today (8h Target)</span>
+            <span className="font-medium text-slate-700">Today ({DAILY_TARGET_HOURS}h Target)</span>
             <span className="tabular-nums text-slate-500">
               {isActive
                 ? 'In progress'
@@ -72,7 +73,7 @@ export function AttendanceTimingsCard({ todaySessions = [] }) {
             />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
-            <span className="tabular-nums">Target: 8:00 hrs</span>
+            <span className="tabular-nums">Target: {DAILY_TARGET_HOURS}:00 hrs</span>
             <span className="tabular-nums">{Math.round(progressPct)}% complete</span>
           </div>
         </div>

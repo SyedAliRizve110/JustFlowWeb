@@ -51,8 +51,10 @@ export function TeamApprovalsList({ managerId }) {
     ? requests.filter((r) => r.status === LeaveRequestStatus.Pending)
     : requests;
 
-  const canApprove = hasPermission(PERMISSIONS.TEAM_MANAGE);
-  const canReject = hasPermission(PERMISSIONS.TEAM_MANAGE);
+  const canReview =
+    hasPermission(PERMISSIONS.TEAM_MANAGE) || hasPermission(PERMISSIONS.LEAVE_MANAGE);
+  const canApprove = canReview;
+  const canReject = canReview;
 
   return (
     <>

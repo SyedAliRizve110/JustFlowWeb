@@ -77,6 +77,8 @@ export function TeamTodayBoard({ managerId }) {
                   { key: 'ClockedIn', label: 'Clocked In', value: members.filter((x) => x.status === 'ClockedIn').length, color: '#10B981' },
                   { key: 'Completed', label: 'Completed', value: members.filter((x) => x.status === 'Completed').length, color: '#0891B2' },
                   { key: 'OnLeave', label: 'On Leave', value: members.filter((x) => x.status === 'OnLeave').length, color: '#F59E0B' },
+                  { key: 'Holiday', label: 'Holiday', value: members.filter((x) => x.status === 'Holiday').length, color: '#6366F1' },
+                  { key: 'Weekend', label: 'Weekend', value: members.filter((x) => x.status === 'Weekend').length, color: '#94A3B8' },
                   { key: 'NotClockedIn', label: 'Not Clocked In', value: members.filter((x) => x.status === 'NotClockedIn').length, color: '#F43F5E' },
                 ].filter((s) => s.value > 0)}
               />

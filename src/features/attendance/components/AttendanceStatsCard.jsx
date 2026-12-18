@@ -1,10 +1,11 @@
 import { Clock, TrendingUp } from 'lucide-react';
+import { isRealAttendanceRow } from '@/features/attendance/lib/attendanceUtils';
 import { AttendanceSessionStatus } from '@/shared/lib/enums';
 import { Card, CardContent } from '@/shared/ui';
 
 export function AttendanceStatsCard({ rows = [], rangeLabel = 'Last 30 Days' }) {
   const daysMap = new Map();
-  rows.forEach((r) => {
+  rows.filter(isRealAttendanceRow).forEach((r) => {
     const key = String(r.date).slice(0, 10);
     const prev = daysMap.get(key) || 0;
     const hrs =

@@ -57,8 +57,7 @@ export function TodayAttendanceWidget() {
     isShiftActive
   );
 
-  const canClockIn = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
-  const canClockOut = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
+  const canClockAction = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
 
   if (isLoading) return <SkeletonCard lines={3} />;
 
@@ -181,21 +180,28 @@ export function TodayAttendanceWidget() {
           </div>
         )}
 
-        <div className="pt-0.5">
+        <div className="space-y-1.5 pt-0.5">
           {isShiftActive
-            ? canClockOut && (
-                <Button
-                  variant="danger"
-                  isLoading={isPending}
-                  disabled={weekendToday}
-                  onClick={() => clockOut()}
-                  className="w-full"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Clock Out
-                </Button>
+            ? canClockAction && (
+                <>
+                  <Button
+                    variant="danger"
+                    isLoading={isPending}
+                    disabled={weekendToday}
+                    onClick={() => clockOut()}
+                    className="w-full"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {weekendToday ? 'Clock Out (Weekday Only)' : 'Clock Out'}
+                  </Button>
+                  {weekendToday && (
+                    <p className="text-center text-[11px] text-slate-500">
+                      Submit a regularization request from My Attendance if this shift needs closing.
+                    </p>
+                  )}
+                </>
               )
-            : canClockIn && (
+            : canClockAction && (
                 <Button
                   variant="primary"
                   isLoading={isPending}

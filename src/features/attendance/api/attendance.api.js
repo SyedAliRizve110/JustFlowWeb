@@ -1,4 +1,5 @@
 import { employeeHttp } from '@/shared/api/employeeHttp';
+import { normalizeGuidOrNull } from '@/features/attendance/lib/attendanceUtils';
 
 export function getClientDeviceLabel() {
   if (typeof navigator === 'undefined') return 'Web Browser';
@@ -12,20 +13,36 @@ export async function getTodayAttendanceApi(employeeId) {
   return data ? [data] : [];
 }
 
-export async function clockInApi({ employeeId, clockInIP = null, clockInDevice = null }) {
+export async function clockInApi({
+  employeeId,
+  clockInIP = null,
+  clockInDevice = null,
+  latitude = null,
+  longitude = null,
+}) {
   await employeeHttp.post('/api/attendence/clockIn', {
     employeeId,
     clockInIP,
     clockInDevice: clockInDevice || getClientDeviceLabel(),
+    latitude,
+    longitude,
   });
   return null;
 }
 
-export async function clockOutApi({ employeeId, clockOutIP = null, clockOutDevice = null }) {
+export async function clockOutApi({
+  employeeId,
+  clockOutIP = null,
+  clockOutDevice = null,
+  latitude = null,
+  longitude = null,
+}) {
   await employeeHttp.post('/api/attendence/clockOut', {
     employeeId,
     clockOutIP,
     clockOutDevice: clockOutDevice || getClientDeviceLabel(),
+    latitude,
+    longitude,
   });
   return null;
 }
@@ -94,6 +111,42 @@ export async function getActiveEmployeesApi({
     sortDirection,
     pageNumber,
     pageSize,
+  });
+  return data;
+}
+
+export async function submitRegularizationApi({
+  employeeId = null,
+  attendanceId = null,
+  date,
+  clockInTime,
+  clockOutTime,
+  reason,
+}) {
+  const { data } = await employeeHttp.post('/api/attendence/regularize', {
+    employeeId: normalizeGuidOrNull(employeeId),
+    attendanceId: normalizeGuidOrNull(attendanceId),
+    date,
+    clockInTime,
+    clockOutTime,
+    reason: reason?.trim() || '',
+  });
+  return data;
+}
+
+export async function getPendingRegularizationsApi() {
+  const { data } = await employeeHttp.get('/api/attendence/regularize/pending');
+  return Array.isArray(data) ? data : [];
+}
+
+export async function approveRegularizationApi(requestId) {
+  const { data } = await employeeHttp.patch(`/api/attendence/regularize/${requestId}/approve`);
+  return data;
+}
+
+export async function rejectRegularizationApi({ requestId, rejectionReason = '' }) {
+  const { data } = await employeeHttp.patch(`/api/attendence/regularize/${requestId}/reject`, {
+    rejectionReason: rejectionReason?.trim() || null,
   });
   return data;
 }

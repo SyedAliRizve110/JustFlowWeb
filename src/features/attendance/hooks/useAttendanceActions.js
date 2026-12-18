@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { clockInApi, clockOutApi } from '@/features/attendance/api/attendance.api';
+import { captureBrowserLocation } from '@/features/attendance/lib/attendanceUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
 
 export function useAttendanceActions(employeeId) {
@@ -13,7 +14,10 @@ export function useAttendanceActions(employeeId) {
   };
 
   const clockInMutation = useMutation({
-    mutationFn: () => clockInApi({ employeeId }),
+    mutationFn: async () => {
+      const { latitude, longitude } = await captureBrowserLocation();
+      return clockInApi({ employeeId, latitude, longitude });
+    },
     onMutate: () => setActionError(''),
     onSuccess: invalidateAttendance,
     onError: (err) => {
@@ -25,7 +29,10 @@ export function useAttendanceActions(employeeId) {
   });
 
   const clockOutMutation = useMutation({
-    mutationFn: () => clockOutApi({ employeeId }),
+    mutationFn: async () => {
+      const { latitude, longitude } = await captureBrowserLocation();
+      return clockOutApi({ employeeId, latitude, longitude });
+    },
     onMutate: () => setActionError(''),
     onSuccess: invalidateAttendance,
     onError: (err) => {

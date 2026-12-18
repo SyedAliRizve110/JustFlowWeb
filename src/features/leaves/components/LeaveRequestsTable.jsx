@@ -13,8 +13,9 @@ import { Button, Card, CardContent, CardHeader, ConfirmDialog, DataTable, Status
 
 export function LeaveRequestsTable({ employeeId }) {
   const { user, hasPermission } = useAuth();
+  const currentYear = new Date().getFullYear();
   const [tab, setTab] = useState('upcoming'); // 'upcoming' | 'history'
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(currentYear);
   const [pageNumber, setPageNumber] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelError, setCancelError] = useState('');
@@ -153,7 +154,7 @@ export function LeaveRequestsTable({ employeeId }) {
                 }}
                 className="tabular-nums rounded-lg border border-hairline bg-white px-2.5 py-1 text-xs"
               >
-                {[year + 1, year, year - 1, year - 2].map((y) => (
+                {[currentYear + 1, currentYear, currentYear - 1, currentYear - 2].map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>

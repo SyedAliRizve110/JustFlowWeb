@@ -1,10 +1,15 @@
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
+import {
+  DAILY_TARGET_HOURS,
+  getCurrentWeekMonday,
+  isRealAttendanceRow,
+} from '@/features/attendance/lib/attendanceUtils';
 import { AttendanceSessionStatus } from '@/shared/lib/enums';
 import { Button, Card, CardContent, CardHeader } from '@/shared/ui';
 
-const TARGET_HOURS = 9;
+const TARGET_HOURS = DAILY_TARGET_HOURS;
 
 export function DailyWorkTargetCard({ rows = [], todaySessions = [] }) {
   const [windowMode, setWindowMode] = useState('7d');
@@ -13,6 +18,7 @@ export function DailyWorkTargetCard({ rows = [], todaySessions = [] }) {
   const days = useMemo(() => {
     const hoursMap = new Map();
     const addSession = (r) => {
+      if (!isRealAttendanceRow(r)) return;
       const key = String(r.date).slice(0, 10);
       const prev = hoursMap.get(key) || 0;
       const hrs = r.status === AttendanceSessionStatus.InActive ? Number(r.workedHours || 0) : 0;
@@ -24,7 +30,7 @@ export function DailyWorkTargetCard({ rows = [], todaySessions = [] }) {
     const list = [];
     const start =
       windowMode === 'week'
-        ? dayjs().startOf('week').add(1, 'day') // Mon
+        ? getCurrentWeekMonday()
         : dayjs().subtract(6, 'day');
 
     for (let i = 0; i < 7; i++) {

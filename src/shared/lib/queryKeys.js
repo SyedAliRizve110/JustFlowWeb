@@ -18,6 +18,7 @@ export const queryKeys = {
     active: (params) => ['attendance', 'active', params ?? {}],
     summary: (employeeId, year, month) => ['attendance', 'summary', employeeId, year, month],
     team: (managerId, date) => ['attendance', 'team', managerId, date],
+    regularizationPending: ['attendance', 'regularization', 'pending'],
   },
   leaves: {
     all: ['leaves'],

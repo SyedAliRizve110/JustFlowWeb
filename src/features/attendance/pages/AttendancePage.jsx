@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { CalendarPlus } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { getAttendanceListApi } from '@/features/attendance/api/attendance.api';
 import { AttendanceStatsCard } from '@/features/attendance/components/AttendanceStatsCard';
@@ -8,16 +9,21 @@ import { AttendanceSummaryBar } from '@/features/attendance/components/Attendanc
 import { AttendanceTimingsCard } from '@/features/attendance/components/AttendanceTimingsCard';
 import { AttendanceVisualLogs } from '@/features/attendance/components/AttendanceVisualLogs';
 import { DailyWorkTargetCard } from '@/features/attendance/components/DailyWorkTargetCard';
+import { RegularizeAttendanceModal } from '@/features/attendance/components/RegularizeAttendanceModal';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
+import { isRealAttendanceRow } from '@/features/attendance/lib/attendanceUtils';
 import { TodayAttendanceWidget } from '@/features/home/components/TodayAttendanceWidget';
+import { getHolidayListApi } from '@/features/leaves/api/holidays.api';
+import { getLeaveRequestHistoryApi } from '@/features/leaves/api/leaves.api';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { Button, PageHeader } from '@/shared/ui';
 
-const PAGE_SIZE = 60;
+const RANGE_PAGE_SIZE = 150;
+const ALL_PAGE_SIZE = 60;
 
 export function AttendancePage() {
-  const { user, hasPermission } = useAuth();
+  const { user, hasAnyPermission } = useAuth();
   const employeeId = user?.employeeId;
 
   const [rangeKey, setRangeKey] = useState('30d');
@@ -27,9 +33,15 @@ export function AttendancePage() {
     year: dayjs().year(),
     month: dayjs().month() + 1,
   }));
+  const [regModal, setRegModal] = useState({ open: false, date: '', session: null });
 
   const { data: todaySessions = [] } = useTodayAttendance(employeeId);
-  const canList = hasPermission(PERMISSIONS.ATTENDANCE_SELF);
+
+  const canList = hasAnyPermission([PERMISSIONS.ATTENDANCE_SELF, PERMISSIONS.ATTENDANCE_MANAGE]);
+  const canReadLeaves = hasAnyPermission([PERMISSIONS.LEAVE_SELF, PERMISSIONS.LEAVE_MANAGE]);
+  const canReadHolidays = hasAnyPermission([PERMISSIONS.HOLIDAY_VIEW, PERMISSIONS.HOLIDAY_MANAGE]);
+
+  const pageSize = rangeKey === 'all' && !dateFilter ? ALL_PAGE_SIZE : RANGE_PAGE_SIZE;
 
   const queryParams = useMemo(() => {
     if (dateFilter) {
@@ -39,7 +51,7 @@ export function AttendancePage() {
         fromDate: null,
         toDate: null,
         pageNumber,
-        pageSize: PAGE_SIZE,
+        pageSize,
       };
     }
 
@@ -50,14 +62,14 @@ export function AttendancePage() {
         fromDate: null,
         toDate: null,
         pageNumber,
-        pageSize: PAGE_SIZE,
+        pageSize,
       };
     }
 
     const fromDate =
       rangeKey === 'month'
         ? dayjs().startOf('month').format('YYYY-MM-DD')
-        : dayjs().subtract(30, 'day').format('YYYY-MM-DD');
+        : dayjs().subtract(29, 'day').format('YYYY-MM-DD');
     const toDate = dayjs().format('YYYY-MM-DD');
 
     return {
@@ -66,9 +78,9 @@ export function AttendancePage() {
       fromDate,
       toDate,
       pageNumber,
-      pageSize: PAGE_SIZE,
+      pageSize,
     };
-  }, [employeeId, dateFilter, rangeKey, pageNumber]);
+  }, [employeeId, dateFilter, rangeKey, pageNumber, pageSize]);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: queryKeys.attendance.list(queryParams),
@@ -76,9 +88,53 @@ export function AttendancePage() {
     enabled: Boolean(employeeId) && canList,
   });
 
+  const activeYears = useMemo(() => {
+    const startYear = dayjs(queryParams.fromDate || queryParams.date || undefined).year();
+    const endYear = dayjs(queryParams.toDate || queryParams.date || undefined).year();
+    return startYear === endYear ? [endYear] : [startYear, endYear];
+  }, [queryParams.fromDate, queryParams.toDate, queryParams.date]);
+
+  const { data: leaves = [] } = useQuery({
+    queryKey: [...queryKeys.leaves.requestsRoot, 'calendar-overlay', employeeId, activeYears],
+    queryFn: async () => {
+      const results = await Promise.all(
+        activeYears.map((yr) => getLeaveRequestHistoryApi(employeeId, yr))
+      );
+      const seen = new Set();
+      return results.flat().filter((item) => {
+        if (!item?.id || seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
+    },
+    enabled: Boolean(employeeId) && canList && canReadLeaves,
+    staleTime: 60_000,
+  });
+
+  const { data: holidays = [] } = useQuery({
+    queryKey: [...queryKeys.holidays.all, 'calendar-overlay', activeYears],
+    queryFn: async () => {
+      const results = await Promise.all(
+        activeYears.map((yr) => getHolidayListApi({ year: yr, pageSize: 100 }))
+      );
+      const seen = new Set();
+      return results
+        .flatMap((res) => (Array.isArray(res) ? res : res?.collection || []))
+        .filter((item) => {
+          const key = item?.id || `${item?.date}-${item?.name}`;
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    },
+    enabled: canList && canReadHolidays,
+    staleTime: 5 * 60_000,
+  });
+
   const rows = data?.collection || [];
+  const realRows = useMemo(() => rows.filter(isRealAttendanceRow), [rows]);
   const totalRecords = data?.totalRecords ?? rows.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
 
   const rangeLabel = dateFilter
     ? dateFilter
@@ -88,11 +144,23 @@ export function AttendancePage() {
         ? 'All Time'
         : 'Last 30 Days';
 
+  const openRegularizeModal = ({ date = '', session = null } = {}) => {
+    setRegModal({ open: true, date, session });
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="My Attendance"
-        subtitle="Daily shift timings, attendance stats, and visual clock logs."
+        subtitle="Daily shift timings, attendance stats, location logs, and regularization."
+        actions={
+          canList && (
+            <Button variant="secondary" onClick={() => openRegularizeModal()}>
+              <CalendarPlus className="mr-1.5 h-4 w-4" />
+              Request Regularization
+            </Button>
+          )
+        }
       />
 
       {canList && (
@@ -105,17 +173,21 @@ export function AttendancePage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <AttendanceStatsCard rows={rows} rangeLabel={rangeLabel} />
+        <AttendanceStatsCard rows={realRows} rangeLabel={rangeLabel} />
         <AttendanceTimingsCard todaySessions={todaySessions} />
         <TodayAttendanceWidget />
       </div>
 
-      {canList && <DailyWorkTargetCard rows={rows} todaySessions={todaySessions} />}
+      {canList && <DailyWorkTargetCard rows={realRows} todaySessions={todaySessions} />}
 
       {canList && (
         <>
           <AttendanceVisualLogs
             rows={rows}
+            leaves={leaves}
+            holidays={holidays}
+            fromDate={queryParams.fromDate}
+            toDate={queryParams.toDate}
             isLoading={isLoading}
             isError={isError}
             error={error}
@@ -130,12 +202,13 @@ export function AttendancePage() {
               setPageNumber(1);
               setDateFilter(val);
             }}
+            onRegularize={openRegularizeModal}
           />
 
           {totalPages > 1 && (
             <div className="flex items-center justify-between rounded-xl border border-hairline bg-white px-4 py-2.5 text-xs text-slate-600">
               <span>
-                Page {pageNumber} of {totalPages} ({totalRecords} sessions)
+                Page {pageNumber} of {totalPages} ({totalRecords} entries)
               </span>
               <div className="flex gap-2">
                 <Button
@@ -159,6 +232,14 @@ export function AttendancePage() {
           )}
         </>
       )}
+
+      <RegularizeAttendanceModal
+        open={regModal.open}
+        onOpenChange={(open) => setRegModal((prev) => ({ ...prev, open }))}
+        employeeId={employeeId}
+        initialDate={regModal.date}
+        targetSession={regModal.session}
+      />
     </div>
   );
 }
