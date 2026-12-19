@@ -8,9 +8,9 @@ import {
 import { normalizeApiError } from '@/shared/api/errorNormalizer';
 
 export const EMPLOYEE_API_BASE_URL =
-  import.meta.env.VITE_EMPLOYEE_API_URL || 'https://localhost:7208';
+  import.meta.env.VITE_EMPLOYEE_API_URL || 'https://empo-api.onrender.com';
 export const MEDIA_API_BASE_URL =
-  import.meta.env.VITE_MEDIA_API_URL || 'https://localhost:7286';
+  import.meta.env.VITE_MEDIA_API_URL || 'https://empo-api.onrender.com';
 
 let refreshPromise = null;
 let isLoggingOut = false;
