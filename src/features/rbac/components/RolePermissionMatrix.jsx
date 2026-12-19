@@ -100,7 +100,7 @@ export function RolePermissionMatrix({ role, open, onClose, canAssign = false })
       open={open}
       onOpenChange={(v) => !v && onClose()}
       title={`Permissions — ${role?.name || ''}`}
-      description="Pre-hydrated from current role assignments. Saves atomically."
+      description="Choose what users with this role can view and manage."
       maxWidthClass="sm:max-w-[600px]"
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -128,7 +128,7 @@ export function RolePermissionMatrix({ role, open, onClose, canAssign = false })
         <div className="flex items-start gap-2 rounded-xl border border-aqua-200 bg-aqua-50/60 p-3 text-xs text-aqua-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-aqua-600" />
           <span>
-            Updated permissions take effect for affected users on their next token refresh or login.
+            Permission changes apply the next time affected users sign out and sign back in.
           </span>
         </div>
 

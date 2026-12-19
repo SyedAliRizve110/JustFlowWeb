@@ -17,6 +17,7 @@ import {
   CardContent,
   ConfirmDialog,
   DataTable,
+  DatePicker,
   FormDrawer,
   StatusBadge,
 } from '@/shared/ui';
@@ -326,14 +327,13 @@ export function HolidaysAdminPanel({ canCreate = false, canUpdate = false, canDe
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-medium text-slate-700">Date *</label>
-              <input
-                type="date"
+              <label className="mb-1 block text-xs font-medium text-slate-700">Date *</label>
+              <DatePicker
                 min={todayStr}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className={inputCls}
-                required
+                onChange={setDate}
+                placeholder="Select holiday date"
+                ariaLabel="Holiday date"
               />
             </div>
 

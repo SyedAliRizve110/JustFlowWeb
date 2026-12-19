@@ -12,6 +12,7 @@ import { DailyWorkTargetCard } from '@/features/attendance/components/DailyWorkT
 import { RegularizeAttendanceModal } from '@/features/attendance/components/RegularizeAttendanceModal';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
 import { isRealAttendanceRow } from '@/features/attendance/lib/attendanceUtils';
+import { getEmployeeDetailsApi } from '@/features/employees/api/employees.api';
 import { TodayAttendanceWidget } from '@/features/home/components/TodayAttendanceWidget';
 import { getHolidayListApi } from '@/features/leaves/api/holidays.api';
 import { getLeaveRequestHistoryApi } from '@/features/leaves/api/leaves.api';
@@ -36,6 +37,18 @@ export function AttendancePage() {
   const [regModal, setRegModal] = useState({ open: false, date: '', session: null });
 
   const { data: todaySessions = [] } = useTodayAttendance(employeeId);
+
+  const { data: employeeDetails } = useQuery({
+    queryKey: queryKeys.employees.detail(employeeId),
+    queryFn: () => getEmployeeDetailsApi(employeeId),
+    enabled: Boolean(employeeId),
+    staleTime: 5 * 60_000,
+  });
+
+  const employeeStartDate = useMemo(() => {
+    const raw = employeeDetails?.dateOfJoining || employeeDetails?.dateCreated;
+    return raw ? String(raw).slice(0, 10) : null;
+  }, [employeeDetails]);
 
   const canList = hasAnyPermission([PERMISSIONS.ATTENDANCE_SELF, PERMISSIONS.ATTENDANCE_MANAGE]);
   const canReadLeaves = hasAnyPermission([PERMISSIONS.LEAVE_SELF, PERMISSIONS.LEAVE_MANAGE]);
@@ -186,6 +199,7 @@ export function AttendancePage() {
             rows={rows}
             leaves={leaves}
             holidays={holidays}
+            employeeStartDate={employeeStartDate}
             fromDate={queryParams.fromDate}
             toDate={queryParams.toDate}
             isLoading={isLoading}
@@ -237,6 +251,7 @@ export function AttendancePage() {
         open={regModal.open}
         onOpenChange={(open) => setRegModal((prev) => ({ ...prev, open }))}
         employeeId={employeeId}
+        employeeStartDate={employeeStartDate}
         initialDate={regModal.date}
         targetSession={regModal.session}
       />

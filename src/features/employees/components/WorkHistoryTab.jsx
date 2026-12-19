@@ -14,7 +14,7 @@ import {
 import { useAuth } from '@/shared/auth/AuthContext';
 import { formatUtcIsoDate } from '@/shared/lib/dateUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, Card, CardContent, CardHeader, EmptyState, FormDrawer, SkeletonCard } from '@/shared/ui';
+import { Button, Card, CardContent, CardHeader, DatePicker, EmptyState, FormDrawer, SkeletonCard } from '@/shared/ui';
 
 const EMPTY_WH = { id: '', designationId: '', departmentId: '', branchId: '', startDate: '', endDate: '', remarks: '' };
 
@@ -137,14 +137,28 @@ export function WorkHistoryTab({ employeeId, canCreate, canEdit }) {
           <OrgSelect label="Department" value={form.departmentId} options={departments} onChange={(v) => setForm((p) => ({ ...p, departmentId: v }))} />
           <OrgSelect label="Branch" value={form.branchId} options={branches} onChange={(v) => setForm((p) => ({ ...p, branchId: v }))} />
           <div className="grid grid-cols-2 gap-2">
-            <label className="block space-y-1">
+            <div className="block space-y-1">
               <span className="font-medium text-slate-700">Start Date</span>
-              <input type="date" required value={form.startDate} onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))} className="w-full rounded-lg border border-hairline px-2.5 py-1.5" />
-            </label>
-            <label className="block space-y-1">
+              <DatePicker
+                size="sm"
+                value={form.startDate}
+                onChange={(iso) => setForm((p) => ({ ...p, startDate: iso }))}
+                placeholder="Start date"
+                ariaLabel="Start Date"
+              />
+            </div>
+            <div className="block space-y-1">
               <span className="font-medium text-slate-700">End Date</span>
-              <input type="date" value={form.endDate} onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))} className="w-full rounded-lg border border-hairline px-2.5 py-1.5" />
-            </label>
+              <DatePicker
+                size="sm"
+                align="right"
+                value={form.endDate}
+                min={form.startDate || undefined}
+                onChange={(iso) => setForm((p) => ({ ...p, endDate: iso }))}
+                placeholder="End date"
+                ariaLabel="End Date"
+              />
+            </div>
           </div>
           <label className="block space-y-1">
             <span className="font-medium text-slate-700">Remarks</span>

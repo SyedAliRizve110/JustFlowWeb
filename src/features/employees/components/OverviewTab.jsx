@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { useUpdateEmployee } from '@/features/employees/hooks/useEmployeeProfile';
 import { formatUtcIsoDate } from '@/shared/lib/dateUtils';
-import { Button, Card, CardContent, CardHeader } from '@/shared/ui';
+import { Button, Card, CardContent, CardHeader, DatePicker } from '@/shared/ui';
 
 function buildFormState(emp) {
   return {
@@ -36,6 +36,11 @@ export function OverviewTab({ employee, canEdit }) {
   const handleSave = (e) => {
     e.preventDefault();
     setErrorMsg('');
+    const maxDob = `${new Date().getFullYear() - 1}-12-31`;
+    if (!form.dateOfBirth || form.dateOfBirth > maxDob) {
+      setErrorMsg('Birth year must be before the current year.');
+      return;
+    }
     updateMutation.mutate(
       {
         id: employee.id,
@@ -93,7 +98,17 @@ export function OverviewTab({ employee, canEdit }) {
               <Field label="First Name" value={form.firstName} onChange={setField('firstName')} required />
               <Field label="Last Name" value={form.lastName} onChange={setField('lastName')} required />
               <Field label="Email" type="email" value={form.email} onChange={setField('email')} required />
-              <Field label="Date of Birth" type="date" value={form.dateOfBirth} onChange={setField('dateOfBirth')} required />
+              <div className="block space-y-1">
+                <span className="font-medium text-slate-700">Date of Birth</span>
+                <DatePicker
+                  size="sm"
+                  value={form.dateOfBirth}
+                  max={`${new Date().getFullYear() - 1}-12-31`}
+                  onChange={(iso) => setForm((prev) => ({ ...prev, dateOfBirth: iso }))}
+                  placeholder="Select DOB"
+                  ariaLabel="Date of Birth"
+                />
+              </div>
               <Field label="Country Code" value={form.countryCode} onChange={setField('countryCode')} maxLength={3} required />
               <Field label="Phone Number" value={form.phoneNumber} onChange={setField('phoneNumber')} maxLength={20} required />
               <Field label="Address Line 1" value={form.address1} onChange={setField('address1')} required />

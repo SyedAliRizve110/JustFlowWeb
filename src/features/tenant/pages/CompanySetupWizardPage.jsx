@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarPlus,
   CheckCircle2,
+  ShieldCheck,
   Sparkles,
   UserPlus,
 } from 'lucide-react';
@@ -14,18 +15,20 @@ import { createEmployeeApi } from '@/features/employees/api/employees.api';
 import { createHolidaysApi, getHolidayListApi } from '@/features/leaves/api/holidays.api';
 import { createLeaveTypeApi, getLeaveTypeListApi } from '@/features/leaves/api/leaves.api';
 import { ORG_API } from '@/features/organization/api/organization.api';
-import { getRoleListApi } from '@/features/rbac/api/rbac.api';
+import { createRoleApi, getRoleListApi } from '@/features/rbac/api/rbac.api';
+import { RolePermissionMatrix } from '@/features/rbac/components/RolePermissionMatrix';
 import { getCurrentTenantApi, updateCurrentTenantApi } from '@/features/tenant/api/tenant.api';
 import { detectBrowserTimeZone, getSupportedTimeZones } from '@/features/tenant/utils/tenantUtils';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, Card, CardContent, CardHeader, PageHeader, StatusBadge } from '@/shared/ui';
+import { Button, Card, CardContent, CardHeader, DatePicker, PageHeader, StatusBadge } from '@/shared/ui';
 
 const STEPS = [
   { id: 1, title: 'Company Profile', icon: Building2 },
   { id: 2, title: 'Org Structure', icon: Sparkles },
   { id: 3, title: 'Leave & Holidays', icon: CalendarPlus },
-  { id: 4, title: 'Invite Team & Finish', icon: UserPlus },
+  { id: 4, title: 'Roles & Permissions', icon: ShieldCheck },
+  { id: 5, title: 'Add Team & Finish', icon: UserPlus },
 ];
 
 const inputClass =
@@ -109,13 +112,15 @@ export function CompanySetupWizardPage() {
     isRecurring: true,
   });
 
-  // Step 4: Roles & Quick Employee Invite
-  const { data: rolesData } = useQuery({
+  // Step 4: Roles & Permissions, Step 5: Quick Employee Invite
+  const { data: rolesData, refetch: refetchRoles } = useQuery({
     queryKey: queryKeys.rbac.rolesList({ isActive: true, pageSize: 50 }),
     queryFn: () => getRoleListApi({ isActive: true, pageSize: 50 }),
   });
 
   const activeRoles = rolesData?.collection || [];
+  const [roleForm, setRoleForm] = useState({ name: '', description: '' });
+  const [permissionRole, setPermissionRole] = useState(null);
   const [empForm, setEmpForm] = useState({
     firstName: '',
     lastName: '',
@@ -284,6 +289,7 @@ export function CompanySetupWizardPage() {
   const handleAddHoliday = async (e) => {
     e.preventDefault();
     clearFeedback();
+    if (!holidayForm.date) return setBannerError('Please select a holiday date.');
     setSaving(true);
     try {
       await createHolidaysApi([
@@ -305,10 +311,40 @@ export function CompanySetupWizardPage() {
     }
   };
 
+  const handleCreateRole = async (e) => {
+    e.preventDefault();
+    clearFeedback();
+    if (!roleForm.name.trim()) return setBannerError('Role name is required.');
+    setSaving(true);
+    try {
+      const created = await createRoleApi({
+        name: roleForm.name,
+        description: roleForm.description || `${roleForm.name.trim()} role`,
+      });
+      setBannerSuccess(`Role "${roleForm.name.trim()}" created. Click "Manage Permissions" to configure access.`);
+      setRoleForm({ name: '', description: '' });
+      const refreshed = await refetchRoles();
+      const createdId = created?.id || created;
+      if (createdId) {
+        const match = (refreshed.data?.collection || []).find((r) => r.id === createdId);
+        if (match) setPermissionRole(match);
+      }
+    } catch (err) {
+      setBannerError(err?.message || 'Unable to create role.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const maxDob = `${new Date().getFullYear() - 1}-12-31`;
+
   const handleAddEmployee = async (e) => {
     e.preventDefault();
     clearFeedback();
     if (!empForm.roleId) return setBannerError('Please select a role.');
+    if (!empForm.dateOfBirth || empForm.dateOfBirth > maxDob) {
+      return setBannerError('Birth year must be before the current year.');
+    }
     setSaving(true);
     try {
       await createEmployeeApi({
@@ -322,7 +358,7 @@ export function CompanySetupWizardPage() {
         ...prev,
         `${empForm.firstName.trim()} ${empForm.lastName.trim()} (${empForm.email.trim()})`,
       ]);
-      setBannerSuccess(`Invited ${empForm.email.trim()}.`);
+      setBannerSuccess(`Added ${empForm.email.trim()} and emailed their login credentials.`);
       setEmpForm((prev) => ({ ...prev, firstName: '', lastName: '', email: '' }));
       queryClient.invalidateQueries({ queryKey: queryKeys.employees.all });
     } catch (err) {
@@ -365,7 +401,7 @@ export function CompanySetupWizardPage() {
         subtitle="Configure your company profile, organization structure, leave policy, and initial team."
       />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {STEPS.map((item) => {
           const Icon = item.icon;
           const active = step === item.id;
@@ -698,6 +734,18 @@ export function CompanySetupWizardPage() {
               <CardHeader
                 title="Company Holidays"
                 subtitle={`${holidays.length} holiday(s) this year`}
+                action={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      clearFeedback();
+                      setStep(4);
+                    }}
+                  >
+                    Skip for now →
+                  </Button>
+                }
               />
               <CardContent>
                 <form onSubmit={handleAddHoliday} className="space-y-3">
@@ -709,12 +757,11 @@ export function CompanySetupWizardPage() {
                     className={inputClass}
                   />
                   <div className="flex items-center gap-3">
-                    <input
-                      type="date"
-                      required
+                    <DatePicker
                       value={holidayForm.date}
-                      onChange={(e) => setHolidayForm((p) => ({ ...p, date: e.target.value }))}
-                      className={inputClass}
+                      onChange={(iso) => setHolidayForm((p) => ({ ...p, date: iso }))}
+                      placeholder="Select holiday date"
+                      ariaLabel="Holiday date"
                     />
                     <label className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-700">
                       <input
@@ -734,9 +781,21 @@ export function CompanySetupWizardPage() {
                       </StatusBadge>
                     ))}
                   </div>
-                  <Button type="submit" size="sm" isLoading={saving}>
-                    Add Holiday
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button type="submit" size="sm" isLoading={saving}>
+                      Add Holiday
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearFeedback();
+                        setStep(4);
+                      }}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                    >
+                      Skip for now
+                    </button>
+                  </div>
                 </form>
               </CardContent>
             </Card>
@@ -753,7 +812,7 @@ export function CompanySetupWizardPage() {
                 setStep(4);
               }}
             >
-              Next: Invite Team
+              Next: Roles & Permissions
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -761,10 +820,98 @@ export function CompanySetupWizardPage() {
       )}
 
       {step === 4 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader
+                title="Create Custom Role"
+                subtitle="Optional — e.g. Manager, HR, Team Lead."
+              />
+              <CardContent>
+                <form onSubmit={handleCreateRole} className="space-y-3">
+                  <input
+                    required
+                    placeholder="Role Name (e.g. Manager)"
+                    value={roleForm.name}
+                    onChange={(e) => setRoleForm((p) => ({ ...p, name: e.target.value }))}
+                    className={inputClass}
+                  />
+                  <input
+                    placeholder="Short Description (optional)"
+                    value={roleForm.description}
+                    onChange={(e) => setRoleForm((p) => ({ ...p, description: e.target.value }))}
+                    className={inputClass}
+                  />
+                  <Button type="submit" size="sm" isLoading={saving}>
+                    <ShieldCheck className="h-4 w-4" />
+                    Create Role & Set Permissions
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Workspace Roles"
+                subtitle="Adjust default Employee or custom role permissions before inviting your team."
+              />
+              <CardContent>
+                <ul className="divide-y divide-hairline">
+                  {activeRoles.map((role) => (
+                    <li
+                      key={role.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">{role.name}</p>
+                        {role.description && (
+                          <p className="truncate text-[11px] text-slate-500">{role.description}</p>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setPermissionRole(role)}
+                      >
+                        Manage Permissions
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="flex justify-between">
+            <Button variant="secondary" onClick={() => setStep(3)}>
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Button>
+            <Button
+              onClick={() => {
+                clearFeedback();
+                setStep(5);
+              }}
+            >
+              Next: Add Team
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <RolePermissionMatrix
+            role={permissionRole}
+            open={Boolean(permissionRole)}
+            onClose={() => setPermissionRole(null)}
+            canAssign
+          />
+        </div>
+      )}
+
+      {step === 5 && (
         <Card>
           <CardHeader
-            title="4. Invite First Team Member (Optional)"
-            subtitle="You can add employees now or skip straight into your workspace."
+            title="5. Add First Team Member (Optional)"
+            subtitle="Creates their employee profile, login account, and emails temporary credentials. You can also skip this for now."
           />
           <CardContent className="space-y-4">
             <form onSubmit={handleAddEmployee} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -790,12 +937,12 @@ export function CompanySetupWizardPage() {
                 onChange={(e) => setEmpForm((p) => ({ ...p, email: e.target.value }))}
                 className={inputClass}
               />
-              <input
-                type="date"
-                required
+              <DatePicker
                 value={empForm.dateOfBirth}
-                onChange={(e) => setEmpForm((p) => ({ ...p, dateOfBirth: e.target.value }))}
-                className={inputClass}
+                max={maxDob}
+                onChange={(iso) => setEmpForm((p) => ({ ...p, dateOfBirth: iso }))}
+                placeholder="Date of Birth"
+                ariaLabel="Date of Birth"
               />
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -830,7 +977,7 @@ export function CompanySetupWizardPage() {
             </form>
 
             <div className="flex items-center justify-between border-t border-hairline pt-4">
-              <Button variant="secondary" onClick={() => setStep(3)}>
+              <Button variant="secondary" onClick={() => setStep(4)}>
                 <ArrowLeft className="h-4 w-4" />
                 Back
               </Button>

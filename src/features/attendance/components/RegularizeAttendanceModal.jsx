@@ -11,7 +11,7 @@ import {
   toISODate,
 } from '@/shared/lib/dateUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, FormDrawer } from '@/shared/ui';
+import { Button, DatePicker, FormDrawer } from '@/shared/ui';
 
 const MAX_REASON_LEN = 500;
 
@@ -24,6 +24,7 @@ export function RegularizeAttendanceModal({
   open,
   onOpenChange,
   employeeId,
+  employeeStartDate = null,
   initialDate = '',
   targetSession = null,
 }) {
@@ -87,6 +88,10 @@ export function RegularizeAttendanceModal({
     }
     if (date > today) {
       setError('Cannot regularize attendance for a future date.');
+      return;
+    }
+    if (employeeStartDate && date < employeeStartDate) {
+      setError('Cannot regularize attendance before your joining date.');
       return;
     }
     if (isWeekend(date)) {
@@ -165,14 +170,14 @@ export function RegularizeAttendanceModal({
 
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-700">Date</label>
-          <input
-            type="date"
+          <DatePicker
             value={date}
+            min={employeeStartDate || undefined}
             max={today}
             disabled={lockedDate}
-            onChange={(e) => setDate(e.target.value)}
-            required
-            className="w-full rounded-lg border border-hairline bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-aqua-600 focus:outline-none"
+            onChange={setDate}
+            placeholder="Select date"
+            ariaLabel="Regularization date"
           />
           {isExistingSession && targetSession?.isAutoClockedOut && (
             <p className="mt-1 text-[11px] text-amber-700">

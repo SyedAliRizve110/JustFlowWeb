@@ -9,3 +9,4 @@ export { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 export { DataTable } from '@/shared/ui/DataTable';
 export { InteractiveDonutChart } from '@/shared/ui/InteractiveDonutChart';
 export { EmployeeAvatar, getInitials } from '@/shared/ui/EmployeeAvatar';
+export { DatePicker } from '@/shared/ui/DatePicker';

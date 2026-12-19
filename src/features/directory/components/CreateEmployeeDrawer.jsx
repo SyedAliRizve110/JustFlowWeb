@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, UserRoundPen } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { PERMISSIONS } from '@/app/permissions';
@@ -9,13 +10,19 @@ import { createEmployeeApi } from '@/features/employees/api/employees.api';
 import { getRoleListApi } from '@/features/rbac/api/rbac.api';
 import { useAuth } from '@/shared/auth/AuthContext';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, FormDrawer } from '@/shared/ui';
+import { Button, DatePicker, FormDrawer } from '@/shared/ui';
+
+const MAX_DOB = `${new Date().getFullYear() - 1}-12-31`;
 
 const schema = z.object({
   firstName: z.string().trim().min(1, 'Required').max(100, 'Max 100 chars'),
   lastName: z.string().trim().min(1, 'Required').max(100, 'Max 100 chars'),
   email: z.string().trim().email('Valid email required').max(200, 'Max 200 chars'),
-  dateOfBirth: z.string().min(1, 'Required'),
+  dateOfBirth: z
+    .string()
+    .min(1, 'Required')
+    .refine((val) => val <= MAX_DOB, 'Birth year must be before the current year'),
+  dateOfJoining: z.string().optional(),
   roleId: z.string().min(1, 'Access role is required'),
   countryCode: z.string().trim().min(1, 'Required').max(3, 'Max 3 chars'),
   number: z.string().trim().min(5, 'Required').max(20, 'Max 20 chars'),
@@ -31,6 +38,7 @@ const inputCls =
   'w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-aqua-600 focus:outline-none';
 
 export function CreateEmployeeDrawer({ open, onOpenChange }) {
+  const navigate = useNavigate();
   const { hasAnyPermission } = useAuth();
   const canListRoles = hasAnyPermission([
     PERMISSIONS.ROLE_MANAGE,
@@ -39,6 +47,7 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
   ]);
   const queryClient = useQueryClient();
   const [createdEmail, setCreatedEmail] = useState('');
+  const [createdEmployeeId, setCreatedEmployeeId] = useState('');
   const [serverError, setServerError] = useState('');
 
   const { data: roleListData, isLoading: rolesLoading } = useQuery({
@@ -67,6 +76,8 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
   });
 
   const selectedRoleId = watch('roleId');
+  const dateOfBirthValue = watch('dateOfBirth') || '';
+  const dateOfJoiningValue = watch('dateOfJoining') || '';
 
   useEffect(() => {
     if (!open || roles.length === 0 || selectedRoleId) return;
@@ -79,9 +90,10 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
 
   const mutation = useMutation({
     mutationFn: createEmployeeApi,
-    onSuccess: (_res, vars) => {
+    onSuccess: (res, vars) => {
       setServerError('');
       setCreatedEmail(vars.email);
+      setCreatedEmployeeId(res?.id || (typeof res === 'string' ? res : ''));
       queryClient.invalidateQueries({ queryKey: queryKeys.employees.all });
       reset();
     },
@@ -94,6 +106,7 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
       lastName: v.lastName,
       email: v.email,
       dateOfBirth: v.dateOfBirth,
+      dateOfJoining: v.dateOfJoining || null,
       roleId: v.roleId,
       phone: { countryCode: v.countryCode, number: v.number },
       address: {
@@ -112,6 +125,7 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
       onOpenChange={(val) => {
         if (!val) {
           setCreatedEmail('');
+          setCreatedEmployeeId('');
           setServerError('');
         }
         onOpenChange(val);
@@ -130,9 +144,39 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
               </p>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setCreatedEmail('')}>Add Another</Button>
-            <Button size="sm" onClick={() => onOpenChange(false)}>Done</Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setCreatedEmail('');
+                setCreatedEmployeeId('');
+              }}
+            >
+              Add Another
+            </Button>
+            {createdEmployeeId && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  const targetId = createdEmployeeId;
+                  setCreatedEmail('');
+                  setCreatedEmployeeId('');
+                  onOpenChange(false);
+                  navigate(`/employees/${targetId}`);
+                }}
+              >
+                <UserRoundPen className="mr-1.5 h-3.5 w-3.5" />
+                Add Employee Details
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant={createdEmployeeId ? 'secondary' : 'primary'}
+              onClick={() => onOpenChange(false)}
+            >
+              Done
+            </Button>
           </div>
         </div>
       ) : (
@@ -158,27 +202,45 @@ export function CreateEmployeeDrawer({ open, onOpenChange }) {
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="mb-1 block font-medium text-slate-700">Date of Birth</label>
-              <input type="date" {...register('dateOfBirth')} className={inputCls} />
+              <DatePicker
+                size="sm"
+                value={dateOfBirthValue}
+                max={MAX_DOB}
+                onChange={(iso) => setValue('dateOfBirth', iso, { shouldValidate: true })}
+                placeholder="Select DOB"
+                ariaLabel="Date of Birth"
+              />
               {errors.dateOfBirth && <p className="mt-0.5 text-[11px] text-rose-600">{errors.dateOfBirth.message}</p>}
             </div>
             <div>
-              <label className="mb-1 block font-medium text-slate-700">Access Role</label>
-              {canListRoles ? (
-                <select {...register('roleId')} className={inputCls} disabled={rolesLoading}>
-                  <option value="">{rolesLoading ? 'Loading roles...' : 'Select a role'}</option>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
-                  Role.List permission is required to assign a role.
-                </p>
-              )}
-              {errors.roleId && <p className="mt-0.5 text-[11px] text-rose-600">{errors.roleId.message}</p>}
+              <label className="mb-1 block font-medium text-slate-700">Joining Date (optional)</label>
+              <DatePicker
+                size="sm"
+                align="right"
+                value={dateOfJoiningValue}
+                onChange={(iso) => setValue('dateOfJoining', iso)}
+                placeholder="Select joining date"
+                ariaLabel="Joining Date"
+              />
             </div>
+          </div>
+          <div>
+            <label className="mb-1 block font-medium text-slate-700">Access Role</label>
+            {canListRoles ? (
+              <select {...register('roleId')} className={inputCls} disabled={rolesLoading}>
+                <option value="">{rolesLoading ? 'Loading roles...' : 'Select a role'}</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                Employee.Manage, User.Manage, or Role.Manage permission is required to assign a role.
+              </p>
+            )}
+            {errors.roleId && <p className="mt-0.5 text-[11px] text-rose-600">{errors.roleId.message}</p>}
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             <div>

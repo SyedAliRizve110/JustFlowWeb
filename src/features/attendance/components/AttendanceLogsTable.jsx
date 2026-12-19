@@ -10,7 +10,7 @@ import {
   RegularizationRequestStatus,
 } from '@/shared/lib/enums';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Button, Card, CardContent, CardHeader, DataTable, StatusBadge } from '@/shared/ui';
+import { Button, Card, CardContent, CardHeader, DataTable, DatePicker, StatusBadge } from '@/shared/ui';
 
 function renderAttendanceStatus(row, today) {
   if (row.regularizationStatus === RegularizationRequestStatus.Pending) {
@@ -121,15 +121,17 @@ export function AttendanceLogsTable({ employeeId }) {
         subtitle="Times shown in your local timezone"
         action={
           <div className="flex items-center gap-2">
-            <input
-              type="date"
-              aria-label="Filter by date"
+            <DatePicker
+              size="sm"
+              align="right"
+              className="w-40"
+              ariaLabel="Filter by date"
+              placeholder="Filter date"
               value={dateFilter}
-              onChange={(e) => {
-                setDateFilter(e.target.value);
+              onChange={(iso) => {
+                setDateFilter(iso);
                 setPageNumber(1);
               }}
-              className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-aqua-600 focus:outline-none"
             />
             {dateFilter && (
               <Button

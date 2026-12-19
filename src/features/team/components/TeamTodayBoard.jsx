@@ -8,7 +8,7 @@ import { useAuth } from '@/shared/auth/AuthContext';
 import { canAccessEmployeeResource } from '@/shared/auth/ownership';
 import { formatAttendanceTime, toISODate } from '@/shared/lib/dateUtils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { Card, CardContent, CardHeader, EmptyState, InteractiveDonutChart, SkeletonTable, StatusBadge } from '@/shared/ui';
+import { Card, CardContent, CardHeader, DatePicker, EmptyState, InteractiveDonutChart, SkeletonTable, StatusBadge } from '@/shared/ui';
 
 const STATUS_BADGE = {
   ClockedIn: { label: 'Clocked In', variant: 'success' },
@@ -46,12 +46,13 @@ export function TeamTodayBoard({ managerId }) {
           <h2 className="text-sm font-semibold text-slate-900">Team Live Status</h2>
           <p className="text-xs text-slate-500">Attendance &amp; leave status across direct reportees</p>
         </div>
-        <input
-          type="date"
-          aria-label="Filter team date"
+        <DatePicker
+          size="sm"
+          align="right"
+          className="w-40"
+          ariaLabel="Filter team date"
           value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value || toISODate(new Date()))}
-          className="rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-aqua-600 focus:outline-none"
+          onChange={(iso) => setSelectedDate(iso || toISODate(new Date()))}
         />
       </CardHeader>
       <CardContent>

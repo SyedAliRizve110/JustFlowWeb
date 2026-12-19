@@ -6,10 +6,11 @@ import {
   useLeaveActions,
 } from '@/features/leaves/hooks/useLeaveRequests';
 import { toISODate } from '@/shared/lib/dateUtils';
-import { Button, FormDrawer } from '@/shared/ui';
+import { Button, DatePicker, FormDrawer } from '@/shared/ui';
 
 export function ApplyLeaveDrawer({ open, onOpenChange, employeeId }) {
   const today = toISODate();
+  const endOfYear = `${today.slice(0, 4)}-12-31`;
   const [leaveTypeId, setLeaveTypeId] = useState('');
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
@@ -65,8 +66,15 @@ export function ApplyLeaveDrawer({ open, onOpenChange, employeeId }) {
     workingDays > 0 &&
     (selectedBalance ? selectedBalance.available < workingDays : true);
 
+  const isPastStart = Boolean(startDate && startDate < today);
+  const isBeyondYear = Boolean(
+    (startDate && startDate > endOfYear) || (endDate && endDate > endOfYear)
+  );
+
   const canSubmit =
     Boolean(leaveTypeId && startDate && endDate) &&
+    !isPastStart &&
+    !isBeyondYear &&
     !isCrossYear &&
     !isCalculating &&
     workingDays > 0 &&
@@ -76,6 +84,14 @@ export function ApplyLeaveDrawer({ open, onOpenChange, employeeId }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (startDate < today) {
+      setError('Leave start date must be today or a future date.');
+      return;
+    }
+    if (startDate > endOfYear || endDate > endOfYear) {
+      setError(`Leave requests must be within ${today.slice(0, 4)}.`);
+      return;
+    }
     try {
       await applyLeave({
         employeeId,
@@ -155,22 +171,26 @@ export function ApplyLeaveDrawer({ open, onOpenChange, employeeId }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Start Date</label>
-            <input
-              type="date"
+            <DatePicker
               value={startDate}
-              onChange={(e) => handleStartDateChange(e.target.value)}
-              className="w-full rounded-lg border border-hairline px-3 py-2 text-sm focus:border-aqua-600 focus:outline-none"
+              min={today}
+              max={endOfYear}
+              onChange={handleStartDateChange}
+              placeholder="Select start date"
+              ariaLabel="Start Date"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">End Date</label>
-            <input
-              type="date"
+            <DatePicker
+              align="right"
               value={endDate}
-              min={startDate}
+              min={startDate || today}
+              max={endOfYear}
               disabled={isHalfDay}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg border border-hairline px-3 py-2 text-sm disabled:bg-slate-100 focus:border-aqua-600 focus:outline-none"
+              onChange={setEndDate}
+              placeholder="Select end date"
+              ariaLabel="End Date"
             />
           </div>
         </div>

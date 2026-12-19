@@ -25,6 +25,7 @@ import {
   Card,
   CardContent,
   CardHeader,
+  DatePicker,
   EmptyState,
   SkeletonTable,
   StatusBadge,
@@ -201,6 +202,7 @@ export function AttendanceVisualLogs({
   rows = [],
   leaves = [],
   holidays = [],
+  employeeStartDate = null,
   fromDate = null,
   toDate = null,
   isLoading,
@@ -235,7 +237,10 @@ export function AttendanceVisualLogs({
       const start = dayjs(fromDate);
       let guard = 0;
       while ((cursor.isAfter(start, 'day') || cursor.isSame(start, 'day')) && guard < 120) {
-        orderedDateKeys.push(cursor.format('YYYY-MM-DD'));
+        const key = cursor.format('YYYY-MM-DD');
+        if (!employeeStartDate || key >= employeeStartDate || rowMap.has(key)) {
+          orderedDateKeys.push(key);
+        }
         cursor = cursor.subtract(1, 'day');
         guard += 1;
       }
@@ -311,7 +316,7 @@ export function AttendanceVisualLogs({
       }
       return { type: 'absent', dateKey };
     });
-  }, [rows, leaves, holidays, dateFilter, rangeKey, fromDate, toDate, today]);
+  }, [rows, leaves, holidays, dateFilter, rangeKey, fromDate, toDate, today, employeeStartDate]);
 
   return (
     <Card>
@@ -341,12 +346,14 @@ export function AttendanceVisualLogs({
               ))}
             </div>
 
-            <input
-              type="date"
-              aria-label="Filter by date"
+            <DatePicker
+              size="sm"
+              align="right"
+              className="w-40"
+              ariaLabel="Filter by date"
+              placeholder="Filter date"
               value={dateFilter}
-              onChange={(e) => onDateFilterChange(e.target.value)}
-              className="rounded-lg border border-hairline bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-aqua-600 focus:outline-none"
+              onChange={onDateFilterChange}
             />
             {dateFilter && (
               <Button size="sm" variant="ghost" onClick={() => onDateFilterChange('')}>
@@ -378,7 +385,9 @@ export function AttendanceVisualLogs({
               const isExpanded = expandedDate === day.dateKey;
 
               if (day.type !== 'sessions') {
+                const isBeforeJoining = Boolean(employeeStartDate && day.dateKey < employeeStartDate);
                 const canRegularizeEmpty =
+                  !isBeforeJoining &&
                   day.dateKey <= today &&
                   (day.type === 'absent' || (day.type === 'leave' && day.isHalfDayLeave));
 
