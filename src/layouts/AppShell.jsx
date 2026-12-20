@@ -31,7 +31,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onOpenChangePassword={() => setChangePasswordOpen(true)} />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-20 sm:px-6 md:pb-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-28 sm:px-6 md:pb-8">
           <Outlet />
         </main>
       </div>

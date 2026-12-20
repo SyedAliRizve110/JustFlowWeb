@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, ChevronDown, Clock, KeyRound, LogOut, UserCircle } from 'lucide-react';
+import { Building2, ChevronDown, Clock, KeyRound, LogOut, Search, UserCircle } from 'lucide-react';
 import { PERMISSIONS } from '@/app/permissions';
 import { useTodayAttendance } from '@/features/attendance/hooks/useTodayAttendance';
 import { EmployeeSearchBox } from '@/layouts/EmployeeSearchBox';
@@ -13,6 +13,7 @@ export function TopBar({ onOpenChangePassword }) {
   const { user, hasPermission, hasAnyPermission, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const canSearchEmployees = hasAnyPermission([
     PERMISSIONS.EMPLOYEE_DIRECTORY,
     PERMISSIONS.EMPLOYEE_MANAGE,
@@ -38,22 +39,41 @@ export function TopBar({ onOpenChangePassword }) {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-aqua-700/40 bg-gradient-to-r from-aqua-700 via-aqua-600 to-tealAccent-600 px-4 text-white shadow-xs backdrop-blur sm:px-6">
-      <div className="flex items-center gap-4 sm:gap-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-xs font-bold text-white md:hidden">
-          JF
+      {mobileSearchOpen && canSearchEmployees ? (
+        <div className="flex w-full items-center sm:hidden">
+          <EmployeeSearchBox mobileExpanded onClose={() => setMobileSearchOpen(false)} />
         </div>
-        <span className="text-sm font-semibold text-white md:hidden">
-          {user?.companyName || 'JustFlow'}
-        </span>
-        <span className="hidden max-w-[280px] truncate whitespace-nowrap text-xs font-medium text-white/90 md:inline">
-          {user?.companyName
-            ? `${user.companyName} · HRMS & People Workspace`
-            : 'HRMS & People Workspace'}
-        </span>
-        {canSearchEmployees && <EmployeeSearchBox />}
-      </div>
+      ) : (
+        <>
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20 text-xs font-bold text-white md:hidden">
+              JF
+            </div>
+            <span className="truncate text-sm font-semibold text-white md:hidden">
+              {user?.companyName || 'JustFlow'}
+            </span>
+            <span className="hidden max-w-[280px] truncate whitespace-nowrap text-xs font-medium text-white/90 md:inline">
+              {user?.companyName
+                ? `${user.companyName} · HRMS & People Workspace`
+                : 'HRMS & People Workspace'}
+            </span>
+            {canSearchEmployees && <EmployeeSearchBox />}
+          </div>
 
-      <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
+            {canSearchEmployees && (
+              <button
+                type="button"
+                aria-label="Search employees"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setMobileSearchOpen(true);
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/15 sm:hidden"
+              >
+                <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
         {isClockedIn && (
           <Link
             to="/"
@@ -150,6 +170,8 @@ export function TopBar({ onOpenChangePassword }) {
         )}
         </div>
       </div>
+        </>
+      )}
     </header>
   );
 }

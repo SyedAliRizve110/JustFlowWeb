@@ -37,7 +37,7 @@ export function MobileBottomNav() {
     <>
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-hairline bg-surface/95 px-2 py-1 backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-30 mx-auto flex h-16 max-w-md items-center justify-around rounded-full border border-white/70 bg-white/85 px-2 shadow-[0_10px_30px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/5 backdrop-blur-xl md:hidden"
       >
         {primaryTabs.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -45,12 +45,14 @@ export function MobileBottomNav() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium ${
-                isActive ? 'text-aqua-600' : 'text-slate-500'
+              `flex h-12 min-w-[68px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium transition-colors ${
+                isActive
+                  ? 'bg-aqua-500/15 font-semibold text-aqua-700'
+                  : 'text-slate-600 hover:bg-slate-100/70'
               }`
             }
           >
-            <Icon className="h-4 w-4" aria-hidden="true" />
+            <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -58,9 +60,9 @@ export function MobileBottomNav() {
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className="flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium text-slate-500"
+          className="flex h-12 min-w-[68px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-100/70"
         >
-          <Menu className="h-4 w-4" aria-hidden="true" />
+          <Menu className="h-[19px] w-[19px]" aria-hidden="true" />
           <span>More</span>
         </button>
       </nav>

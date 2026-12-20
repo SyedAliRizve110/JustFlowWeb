@@ -1,16 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { listEmployeesApi } from '@/features/employees/api/employees.api';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { EmployeeAvatar } from '@/shared/ui';
 
-export function EmployeeSearchBox() {
+export function EmployeeSearchBox({ mobileExpanded = false, onClose }) {
   const navigate = useNavigate();
+  const inputRef = useRef(null);
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (mobileExpanded) {
+      inputRef.current?.focus();
+    }
+  }, [mobileExpanded]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(term.trim()), 250);
@@ -29,13 +36,21 @@ export function EmployeeSearchBox() {
   const handleSelect = (empId) => {
     setOpen(false);
     setTerm('');
+    onClose?.();
     navigate(`/employees/${empId}`);
   };
 
   return (
-    <div className="relative hidden w-72 sm:block md:w-96 lg:w-[440px]">
+    <div
+      className={
+        mobileExpanded
+          ? 'relative w-full'
+          : 'relative hidden w-72 sm:block md:w-96 lg:w-[440px]'
+      }
+    >
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <input
+        ref={inputRef}
         type="text"
         value={term}
         onFocus={() => setOpen(true)}
@@ -44,8 +59,20 @@ export function EmployeeSearchBox() {
           setOpen(true);
         }}
         placeholder="Search employees..."
-        className="h-9 w-full rounded-xl border border-white/30 bg-white/95 py-1.5 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-white/35"
+        className={`h-9 w-full rounded-xl border border-white/30 bg-white/95 py-1.5 pl-9 ${
+          mobileExpanded ? 'pr-9' : 'pr-3'
+        } text-xs text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-white/35`}
       />
+      {mobileExpanded && onClose && (
+        <button
+          type="button"
+          aria-label="Close search"
+          onClick={onClose}
+          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {open && debounced.length >= 2 && (
         <>

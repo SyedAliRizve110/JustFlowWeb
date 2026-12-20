@@ -62,7 +62,7 @@ export function ForgotPasswordModal({ open, onOpenChange }) {
     e.preventDefault();
     setError('');
     if (!otp.trim()) return setError('Please enter the 6-digit OTP.');
-    if (newPassword.length < 8) return setError('New password must be at least 8 characters.');
+    if (newPassword.length < 6) return setError('New password must be at least 6 characters.');
     if (newPassword !== confirmPassword) return setError('Passwords do not match.');
 
     setIsPending(true);
@@ -157,7 +157,7 @@ export function ForgotPasswordModal({ open, onOpenChange }) {
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
+                  placeholder="Minimum 6 characters"
                   className="w-full rounded-lg border border-hairline px-3.5 py-2 text-sm focus:border-aqua-600 focus:outline-none"
                 />
               </div>
