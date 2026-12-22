@@ -2,11 +2,15 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PERMISSIONS } from '@/app/permissions';
 import { AppShell } from '@/layouts/AppShell';
+import { useAuth } from '@/shared/auth/AuthContext';
 import { RequireAuth } from '@/shared/auth/RequireAuth';
 import { RequirePermission } from '@/shared/auth/RequirePermission';
 import { ModulePlaceholderPage } from '@/shared/ui/ModulePlaceholderPage';
 import { SkeletonCard } from '@/shared/ui';
 
+const LandingPage = lazy(() =>
+  import('@/features/marketing/pages/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
 const LoginPage = lazy(() =>
   import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
@@ -68,6 +72,16 @@ function RouteFallback() {
   );
 }
 
+function RootRoute() {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <LandingPage />;
+  return (
+    <RequireAuth>
+      <AppShell />
+    </RequireAuth>
+  );
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -76,6 +90,10 @@ export function AppRouter() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register-company" element={<RegisterCompanyPage />} />
 
+          <Route element={<RootRoute />}>
+            <Route path="/" element={<HomePage />} />
+          </Route>
+
           <Route
             element={
               <RequireAuth>
@@ -83,7 +101,6 @@ export function AppRouter() {
               </RequireAuth>
             }
           >
-            <Route path="/" element={<HomePage />} />
             <Route
               path="/attendance"
               element={

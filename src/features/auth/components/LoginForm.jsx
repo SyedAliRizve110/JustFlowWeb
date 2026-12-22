@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,16 +10,26 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
-export function LoginForm({ onSubmit, errorMessage = '', onForgotPassword }) {
+export function LoginForm({ onSubmit, errorMessage = '', onForgotPassword, prefill = null }) {
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  useEffect(() => {
+    if (prefill?.email || prefill?.password) {
+      reset({
+        email: prefill.email || '',
+        password: prefill.password || '',
+      });
+    }
+  }, [prefill, reset]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

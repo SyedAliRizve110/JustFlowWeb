@@ -42,6 +42,7 @@ export default defineConfig({
       },
       workbox: {
         // Cache only static UI assets; keep all API calls live (never cache stale HR data).
+        globIgnores: ['**/screenshots/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },
