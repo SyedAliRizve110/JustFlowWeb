@@ -25,20 +25,20 @@ Modern, multi-tenant HRMS frontend built with **React 18**, **Vite**, **Tailwind
 ## Screenshots
 
 ### Home Feed & Live Attendance
-![Home Feed](docs/screenshots/desktop-home.png)
+![Home Feed](Docs/screenshots/desktop-home.png)
 
 ### Calendar-Aligned Attendance Logs & Google Maps Location
-![Attendance Logs & Google Maps](docs/screenshots/desktop-attendance.png)
+![Attendance Logs & Google Maps](Docs/screenshots/desktop-attendance.png)
 
 ### Leave Administration
-![Leave Administration](docs/screenshots/desktop-leave-admin.png)
+![Leave Administration](Docs/screenshots/desktop-leave-admin.png)
 
 ### Roles & 19-Permission Matrix
-![Roles & Permissions Matrix](docs/screenshots/roles-matrix.png)
+![Roles & Permissions Matrix](Docs/screenshots/roles-matrix.png)
 
 ### Mobile View (Installable PWA)
 <p align="center">
-  <img src="docs/screenshots/mobile-home.jpg" alt="JustFlow Mobile PWA Home" width="320" />
+  <img src="Docs/screenshots/mobile-home.jpg" alt="JustFlow Mobile PWA Home" width="320" />
 </p>
 
 ---
