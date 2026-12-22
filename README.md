@@ -24,17 +24,22 @@ Modern, multi-tenant HRMS frontend built with **React 18**, **Vite**, **Tailwind
 
 ## Screenshots
 
-<!-- Add screenshots under docs/screenshots/ and uncomment:
-### Desktop
+### Home Feed & Live Attendance
 ![Home Feed](docs/screenshots/desktop-home.png)
+
+### Calendar-Aligned Attendance Logs & Google Maps Location
 ![Attendance Logs & Google Maps](docs/screenshots/desktop-attendance.png)
-![Setup Wizard](docs/screenshots/desktop-setup.png)
 
-### Mobile (PWA)
-![Mobile Home View](docs/screenshots/mobile-home.png)
--->
+### Leave Administration
+![Leave Administration](docs/screenshots/desktop-leave-admin.png)
 
-*Screenshots coming soon — try the live app at [just-flow-pink.vercel.app](https://just-flow-pink.vercel.app).*
+### Roles & 19-Permission Matrix
+![Roles & Permissions Matrix](docs/screenshots/roles-matrix.png)
+
+### Mobile View (Installable PWA)
+<p align="center">
+  <img src="docs/screenshots/mobile-home.jpg" alt="JustFlow Mobile PWA Home" width="320" />
+</p>
 
 ---
 
